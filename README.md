@@ -63,6 +63,11 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
     ├── requirements.txt
     └── README.md
 
+## Documentation
+
+- [Contexte du projet (CONTEXT.md)](CONTEXT.md) — point d'entrée pour comprendre FlatTrim en 2 minutes.
+- [Architecture et décisions techniques](docs/architecture.md) — détails sur les modules, les flux, et le « pourquoi » des choix.
+
 ## Licence
 
 MIT. Voir `LICENSE`.
