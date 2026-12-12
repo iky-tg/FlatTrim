@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Smoke test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12"]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install GTK3 + PyGObject system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            python3-gi python3-gi-cairo gir1.2-gtk-3.0 \
+            libgirepository1.0-dev pkg-config
+
+      - name: Check syntax with compileall
+        run: |
+          python3 -m compileall -q flattrim/ run.py
+
+      - name: Smoke test imports
+        run: |
+          # On désactive l'ouverture de fenêtre GTK (headless)
+          export DISPLAY=:99
+          # On importe chaque module un par un pour vérifier qu'il charge
+          python3 -c "import flattrim; print('flattrim OK')"
+          python3 -c "import flattrim.flatpak; print('flattrim.flatpak OK')"
+          python3 -c "import flattrim.config; print('flattrim.config OK')"
+          python3 -c "import flattrim.distro; print('flattrim.distro OK')"
+          python3 -c "import flattrim.launcher; print('flattrim.launcher OK')"
+          python3 -c "import flattrim.timer; print('flattrim.timer OK')"
+          # Les modules UI nécessitent gi, qui est installé
+          python3 -c "import flattrim.ui.app; print('flattrim.ui.app OK')"
+          python3 -c "import flattrim.ui.dashboard; print('flattrim.ui.dashboard OK')"
+          python3 -c "import flattrim.ui.update; print('flattrim.ui.update OK')"
+          python3 -c "import flattrim.ui.purge; print('flattrim.ui.purge OK')"
+          python3 -c "import flattrim.ui.pins; print('flattrim.ui.pins OK')"
+          python3 -c "import flattrim.ui.config_panel; print('flattrim.ui.config_panel OK')"
