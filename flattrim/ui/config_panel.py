@@ -1,0 +1,267 @@
+"""Onglet Configuration : timer systemd, lanceurs, préférences."""
+from __future__ import annotations
+
+import subprocess
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk  # noqa: E402
+
+from flattrim import config, distro, launcher, timer  # noqa: E402
+
+
+class ConfigPanel(Gtk.Box):
+    """Panneau de configuration."""
+
+    def __init__(self) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.set_margin_top(12)
+        self.set_margin_bottom(12)
+        self.set_margin_start(12)
+        self.set_margin_end(12)
+
+        self.cfg = config.load()
+        self._building = True  # pour ne pas déclencher les sauvegardes pendant la construction
+
+        # --- Section Timer systemd
+        frame_timer = Gtk.Frame(label="Mise à jour automatique")
+        box_timer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_timer.set_margin_top(8)
+        box_timer.set_margin_bottom(8)
+        box_timer.set_margin_start(8)
+        box_timer.set_margin_end(8)
+
+        self.check_auto = Gtk.CheckButton(label="Activer la mise à jour automatique (timer systemd)")
+        self.check_auto.set_active(self.cfg.auto_update.enabled)
+        self.check_auto.connect("toggled", self._on_auto_toggled)
+        box_timer.pack_start(self.check_auto, False, False, 0)
+
+        # Fréquence + heure
+        hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hbox.pack_start(Gtk.Label(label="Fréquence :"), False, False, 0)
+        self.combo_freq = Gtk.ComboBoxText()
+        for key, label in (("daily", "Quotidien"), ("weekly", "Hebdomadaire"), ("monthly", "Mensuel")):
+            self.combo_freq.append(key, label)
+        self.combo_freq.set_active_id(self.cfg.auto_update.schedule)
+        self.combo_freq.connect("changed", self._on_schedule_changed)
+        hbox.pack_start(self.combo_freq, False, False, 0)
+
+        hbox.pack_start(Gtk.Label(label="Heure :"), False, False, 0)
+        self.spin_hour = Gtk.SpinButton.new_with_range(0, 23, 1)
+        self.spin_hour.set_value(self.cfg.auto_update.hour)
+        self.spin_hour.connect("value-changed", self._on_hour_changed)
+        hbox.pack_start(self.spin_hour, False, False, 0)
+        box_timer.pack_start(hbox, False, False, 0)
+
+        self.status_timer = Gtk.Label(label="")
+        self.status_timer.set_xalign(0)
+        box_timer.pack_start(self.status_timer, False, False, 0)
+
+        frame_timer.add(box_timer)
+        self.pack_start(frame_timer, False, False, 0)
+
+        # --- Section Purge
+        frame_purge = Gtk.Frame(label="Purge")
+        box_purge = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_purge.set_margin_top(8)
+        box_purge.set_margin_bottom(8)
+        box_purge.set_margin_start(8)
+        box_purge.set_margin_end(8)
+
+        self.check_keep_dev = Gtk.CheckButton(label="Ne jamais proposer les SDK (org.*.Sdk) à la purge")
+        self.check_keep_dev.set_active(self.cfg.purge.keep_dev_tools)
+        self.check_keep_dev.connect("toggled", self._on_keep_dev_toggled)
+        box_purge.pack_start(self.check_keep_dev, False, False, 0)
+
+        frame_purge.add(box_purge)
+        self.pack_start(frame_purge, False, False, 0)
+
+        # --- Section intégration Gestionnaire de mises à jour
+        frame_mint = Gtk.Frame(label="Gestionnaire de mises à jour")
+        box_mint = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_mint.set_margin_top(8)
+        box_mint.set_margin_bottom(8)
+        box_mint.set_margin_start(8)
+        box_mint.set_margin_end(8)
+
+        if distro.is_mint():
+            self.check_mintupdate = Gtk.CheckButton(
+                label="Laisser mintupdate gérer les mises à jour Flatpak"
+            )
+            current = distro.mint_flatpak_updates_enabled()
+            self.check_mintupdate.set_active(bool(current))
+            self.check_mintupdate.connect("toggled", self._on_mintupdate_toggled)
+            box_mint.pack_start(self.check_mintupdate, False, False, 0)
+            hint = Gtk.Label()
+            hint.set_markup(
+                "<small>Si décoché, FlatTrim est seul à gérer les MAJ flatpak "
+                "(via le bouton ou le timer).</small>"
+            )
+            hint.set_xalign(0)
+            hint.set_line_wrap(True)
+            box_mint.pack_start(hint, False, False, 0)
+        else:
+            self.check_mintupdate = None
+            info = Gtk.Label()
+            info.set_markup(
+                "<small>Sur cette distribution, il n'y a pas de gestionnaire "
+                "centralisé des mises à jour Flatpak. "
+                "Si vous utilisez GNOME Software ou KDE Discover, "
+                "vérifiez leurs réglages manuellement.</small>"
+            )
+            info.set_xalign(0)
+            info.set_line_wrap(True)
+            box_mint.pack_start(info, False, False, 0)
+
+        frame_mint.add(box_mint)
+        self.pack_start(frame_mint, False, False, 0)
+
+        # --- Section Lanceurs
+        frame_launchers = Gtk.Frame(label="Lanceurs")
+        box_launchers = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_launchers.set_margin_top(8)
+        box_launchers.set_margin_bottom(8)
+        box_launchers.set_margin_start(8)
+        box_launchers.set_margin_end(8)
+
+        self.check_menu = Gtk.CheckButton(label="Installer le lanceur dans le menu des applications")
+        self.check_menu.set_active(launcher.is_menu_installed())
+        self.check_menu.connect("toggled", self._on_menu_toggled)
+        box_launchers.pack_start(self.check_menu, False, False, 0)
+
+        self.check_desktop = Gtk.CheckButton(label="Installer le lanceur sur le bureau")
+        self.check_desktop.set_active(launcher.is_desktop_installed())
+        self.check_desktop.connect("toggled", self._on_desktop_toggled)
+        box_launchers.pack_start(self.check_desktop, False, False, 0)
+
+        frame_launchers.add(box_launchers)
+        self.pack_start(frame_launchers, False, False, 0)
+
+        # --- Zone de log / message
+        self.info_label = Gtk.Label(label="")
+        self.info_label.set_xalign(0)
+        self.pack_start(self.info_label, False, False, 0)
+
+        # --- État initial du timer
+        self._building = False
+        self._update_timer_status()
+
+    # ------------------------------------------------------------------ helpers
+
+    def _save(self) -> None:
+        config.save(self.cfg)
+        self._update_timer_status()
+
+    def _update_timer_status(self) -> None:
+        if self.cfg.auto_update.enabled:
+            try:
+                active = timer.is_active()
+                state = "actif" if active else "inactif"
+                self.status_timer.set_text(f"Timer systemd : {state}")
+            except Exception as e:  # noqa: BLE001
+                self.status_timer.set_text(f"Timer : erreur ({e})")
+        else:
+            self.status_timer.set_text("Timer systemd : désactivé")
+
+    def _flash(self, msg: str, is_error: bool = False) -> None:
+        self.info_label.set_markup(
+            f"<span color='{'red' if is_error else 'green'}'>{msg}</span>"
+        )
+        # Effacer après 5 s
+        from gi.repository import GLib
+        GLib.timeout_add_seconds(5, lambda: (self.info_label.set_text(""), False)[1])
+
+    # ---------------------------------------------------------------- callbacks
+
+    def _on_auto_toggled(self, btn: Gtk.CheckButton) -> None:
+        if self._building:
+            return
+        enabled = btn.get_active()
+        self.cfg.auto_update.enabled = enabled
+        try:
+            if enabled:
+                timer.install(self.cfg)
+            else:
+                timer.remove()
+            self._save()
+            self._flash("Timer mis à jour." if enabled else "Timer désactivé.")
+        except subprocess.CalledProcessError as e:
+            self._flash(f"Erreur systemd : {e.stderr or e}", is_error=True)
+            btn.set_active(not enabled)  # rollback
+        except Exception as e:  # noqa: BLE001
+            self._flash(f"Erreur : {e}", is_error=True)
+            btn.set_active(not enabled)
+        self._update_timer_status()
+
+    def _on_schedule_changed(self, combo: Gtk.ComboBoxText) -> None:
+        if self._building:
+            return
+        new = combo.get_active_id() or "weekly"
+        self.cfg.auto_update.schedule = new
+        self._save()
+        if self.cfg.auto_update.enabled:
+            try:
+                timer.install(self.cfg)
+                self._flash("Planification mise à jour.")
+            except Exception as e:  # noqa: BLE001
+                self._flash(f"Erreur : {e}", is_error=True)
+
+    def _on_hour_changed(self, spin: Gtk.SpinButton) -> None:
+        if self._building:
+            return
+        self.cfg.auto_update.hour = int(spin.get_value())
+        self._save()
+        if self.cfg.auto_update.enabled:
+            try:
+                timer.install(self.cfg)
+            except Exception as e:  # noqa: BLE001
+                self._flash(f"Erreur : {e}", is_error=True)
+
+    def _on_keep_dev_toggled(self, btn: Gtk.CheckButton) -> None:
+        if self._building:
+            return
+        self.cfg.purge.keep_dev_tools = btn.get_active()
+        self._save()
+        self._flash("Préférence enregistrée.")
+
+    def _on_menu_toggled(self, btn: Gtk.CheckButton) -> None:
+        if self._building:
+            return
+        try:
+            if btn.get_active():
+                path = launcher.install_menu()
+                self._flash(f"Lanceur installé : {path}")
+            else:
+                launcher.remove_menu()
+                self._flash("Lanceur du menu retiré.")
+        except Exception as e:  # noqa: BLE001
+            self._flash(f"Erreur : {e}", is_error=True)
+            btn.set_active(not btn.get_active())
+
+    def _on_desktop_toggled(self, btn: Gtk.CheckButton) -> None:
+        if self._building:
+            return
+        try:
+            if btn.get_active():
+                path = launcher.install_desktop()
+                self._flash(f"Lanceur créé sur le bureau : {path}")
+            else:
+                launcher.remove_desktop()
+                self._flash("Lanceur du bureau retiré.")
+        except Exception as e:  # noqa: BLE001
+            self._flash(f"Erreur : {e}", is_error=True)
+            btn.set_active(not btn.get_active())
+
+    def _on_mintupdate_toggled(self, btn: Gtk.CheckButton) -> None:
+        if self._building or self.check_mintupdate is None:
+            return
+        want_enabled = btn.get_active()
+        ok = distro.set_mint_flatpak_updates(want_enabled)
+        if ok:
+            state = "activé" if want_enabled else "désactivé"
+            self._flash(f"Gestion Flatpak dans mintupdate : {state}.")
+        else:
+            self._flash("Impossible de modifier le réglage mintupdate.", is_error=True)
+            btn.set_active(not want_enabled)
+

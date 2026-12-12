@@ -1,0 +1,1 @@
+# PyGObject est installé via apt, pas via pip.
