@@ -1,8 +1,32 @@
 # FlatTrim
 
+[![CI](https://github.com/iky-tg/FlatTrim/actions/workflows/ci.yaml/badge.svg)](https://github.com/iky-tg/FlatTrim/actions/workflows/ci.yaml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
+[![GTK3](https://img.shields.io/badge/GTK-3.24-green.svg)](https://www.gtk.org/)
+[![Platform](https://img.shields.io/badge/platform-Linux-lightgrey.svg)]()
+
+
 **Gestionnaire desktop pour Flatpak : tableau de bord, mise à jour, purge.**
 
 FlatTrim est une application GTK3 légère qui vous aide à garder le contrôle sur vos paquets Flatpak. Elle affiche l'espace disque utilisé, détecte les runtimes orphelins, permet de les purger en toute sécurité (avec cases à cocher) et automatise les mises à jour.
+
+## Captures d'écran
+
+### Tableau de bord
+![Tableau de bord](docs/screenshots/dashboard.png)
+
+### Purge des orphelins
+![Purge](docs/screenshots/purge.png)
+
+### Protection des runtimes
+![Protection](docs/screenshots/protection.png)
+
+### Mise à jour
+![Mise à jour](docs/screenshots/update.png)
+
+### Configuration
+![Configuration](docs/screenshots/config.png)
 
 ## Fonctionnalités
 
