@@ -40,6 +40,15 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 4. **SDK protégés par défaut** : les runtimes dont l'ID finit par `.Sdk` ne sont jamais proposés à la purge (ce sont des outils de développement).
 5. **Annulations d'authentification** : interceptées par `_is_auth_cancelled()` dans `flatpak.py` et traitées comme des non-événements (lève `AuthCancelled`, géré silencieusement dans l'UI).
 
+## À vérifier (test en cours)
+
+- [ ] Tester l'onglet Mise à jour avec **plusieurs** MAJ simultanées :
+  - vérifier que toutes les cases sont cochées par défaut,
+  - vérifier que « Tout décocher » désactive bien le bouton « Mettre à jour la sélection »,
+  - cocher partiellement et vérifier que seules les refs cochées sont passées à `flatpak update`,
+  - vérifier que le journal défile correctement et affiche toutes les lignes.
+- [ ] Vérifier l'affichage `version_installée → version_disponible` quand plusieurs MAJ sont présentes (déjà validé avec 1 MAJ : `51.3 → 51.3.1`).
+
 ## Ce qui n'est pas encore fait (backlog)
 
 - Packaging `.deb` / AppImage
