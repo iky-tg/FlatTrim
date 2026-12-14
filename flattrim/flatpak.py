@@ -300,3 +300,22 @@ def human_size(b: int) -> str:
         n /= 1024
         exp += 1
     return f"{n:.1f} {'KMGTP'[exp - 1]}o"
+
+
+def count_available_updates() -> int:
+    """Retourne le nombre de mises à jour disponibles (apps + runtimes).
+
+    Retourne 0 en cas d'erreur (flatpak absent, réseau coupé, etc.).
+    """
+    try:
+        proc = subprocess.run(
+            ["flatpak", "remote-ls", "--updates", "--columns=ref"],
+            capture_output=True,
+            text=True,
+            env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+        )
+    except Exception:  # noqa: BLE001
+        return 0
+    if proc.returncode != 0:
+        return 0
+    return sum(1 for line in proc.stdout.splitlines() if line.strip())

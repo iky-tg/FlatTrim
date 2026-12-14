@@ -9,22 +9,53 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from flattrim import flatpak  # noqa: E402
+
+
+# CSS inline pour le badge rond (pas de fichier style.css dans le projet)
+_BADGE_CSS = b"""
+.update-badge {
+    background-color: #e95420;
+    color: white;
+    border-radius: 9999px;
+    min-width: 22px;
+    min-height: 22px;
+    padding: 0;
+    font-weight: bold;
+    font-size: 0.85em;
+}
+"""
+
 
 class UpdatePanel(Gtk.Box):
     """Panneau de mise à jour des flatpaks avec sélection."""
 
-    def __init__(self) -> None:
+    def __init__(self, on_count_changed=None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self._on_count_changed = on_count_changed
         self.set_margin_top(10)
         self.set_margin_bottom(10)
         self.set_margin_start(10)
         self.set_margin_end(10)
 
-        self._updates: list[tuple[str, str]] = []  # (ref, description)
+        self._updates: list[tuple[str, str, str]] = []  # (ref, v_local, v_remote)
         self._checks: list[Gtk.CheckButton] = []
 
         # En-tête
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+
+        # Badge rond (nombre de MAJ dispo) — créé avant le titre pour être à gauche
+        self.badge = Gtk.Label(label="")
+        self.badge.get_style_context().add_class("update-badge")
+        self.badge.set_valign(Gtk.Align.CENTER)
+        self.badge.set_no_show_all(True)  # caché par défaut, show() explicite
+        provider = Gtk.CssProvider()
+        provider.load_from_data(_BADGE_CSS)
+        self.badge.get_style_context().add_provider(
+            provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+        header.pack_start(self.badge, False, False, 0)
+
         title = Gtk.Label()
         title.set_markup("<b>Mise à jour des flatpaks</b>")
         title.set_xalign(0)
@@ -84,7 +115,6 @@ class UpdatePanel(Gtk.Box):
         self.log_view.set_editable(False)
         self.log_view.set_monospace(True)
         self.log_buf = self.log_view.get_buffer()
-        log_scrolled = Gtk.ScrolledWindow()
         scrolled_log = Gtk.ScrolledWindow()
         scrolled_log.add(self.log_view)
         log_frame.add(scrolled_log)
@@ -93,12 +123,40 @@ class UpdatePanel(Gtk.Box):
     # ------------------------------------------------------------------ public
 
     def refresh_async(self) -> None:
-        """Utilisé par app.py si besoin (ne fait rien ici)."""
+        """Appelé par app.py (ne fait rien ici, la vraie méthode est ci-dessous)."""
         pass
+
+    def refresh_update_count(self) -> None:
+        """Lance le comptage des MAJ en arrière-plan et met à jour le badge.
+        Ne bloque jamais l'UI. Peut être appelé à volonté (ex : switch-page)."""
+        self.badge.set_text("…")
+        self.badge.show()
+        threading.Thread(target=self._worker_count_updates, daemon=True).start()
 
     # --------------------------------------------------------------- internes
 
-    def _on_check_clicked(self, _btn: Gtk.Button) -> None:
+    def _worker_count_updates(self) -> None:
+        try:
+            count = flatpak.count_available_updates()
+        except Exception as e:  # noqa: BLE001
+            GLib.idle_add(self._log, f"Erreur comptage MAJ : {e}")
+            count = 0
+        GLib.idle_add(self._apply_badge, count)
+
+    def _apply_badge(self, count: int) -> bool:
+        if count <= 0:
+            self.badge.hide()
+        else:
+            self.badge.set_text(str(count))
+            self.badge.show()
+        if self._on_count_changed is not None:
+            try:
+                self._on_count_changed(count)
+            except Exception:  # noqa: BLE001
+                pass
+        return False  # GLib.idle_add : une seule exécution
+
+    def _on_check_clicked(self, _btn: Gtk.Button | None) -> None:
         self.check_btn.set_sensitive(False)
         self.status_label.set_text("Vérification…")
         self._log("→ flatpak remote-ls --updates")
@@ -122,8 +180,6 @@ class UpdatePanel(Gtk.Box):
                     remote[parts[0]] = parts[1]
 
             # Versions installées localement
-            # `flatpak list --columns=ref,version` renvoie "ID/arch/branch" (sans app/ ou runtime/)
-            # tandis que remote-ls renvoie "app/ID/arch/branch". On normalise.
             proc2 = subprocess.run(
                 ["flatpak", "list", "--columns=ref,version"],
                 capture_output=True, text=True,
@@ -136,7 +192,6 @@ class UpdatePanel(Gtk.Box):
                     continue
                 parts = line.split("\t")
                 if len(parts) >= 2:
-                    # Retirer un éventuel préfixe "app/" ou "runtime/"
                     ref = parts[0]
                     if ref.startswith("app/"):
                         ref = ref[4:]
@@ -149,12 +204,13 @@ class UpdatePanel(Gtk.Box):
                 key = ref[4:] if ref.startswith("app/") else (ref[8:] if ref.startswith("runtime/") else ref)
                 updates.append((ref, local.get(key, "?"), v_remote))
             GLib.idle_add(self._render_updates, updates)
+            # Mettre à jour aussi le badge (cohérence avec la liste)
+            GLib.idle_add(self._apply_badge, len(updates))
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, f"Erreur : {e}")
             GLib.idle_add(self.check_btn.set_sensitive, True)
 
     def _render_updates(self, updates: list[tuple[str, str, str]]) -> bool:
-        """updates = liste de (ref, version_locale, version_distante)."""
         for child in self.listbox.get_children():
             self.listbox.remove(child)
         self._checks.clear()
@@ -257,7 +313,7 @@ class UpdatePanel(Gtk.Box):
         GLib.idle_add(self.check_btn.set_sensitive, True)
         GLib.idle_add(self.update_all_btn.set_sensitive, True)
         GLib.idle_add(self._update_selection_state)
-        GLib.idle_add(self._on_check_clicked, None)  # rafraîchir la liste
+        GLib.idle_add(self._on_check_clicked, None)
 
     def _log(self, msg: str) -> None:
         end = self.log_buf.get_end_iter()
