@@ -1,4 +1,4 @@
-"""Fenêtre principale de FlatTrim : Notebook avec 4 onglets."""
+"""Fenêtre principale de FlatTrim : Notebook avec 5 onglets."""
 from __future__ import annotations
 
 import gi
@@ -13,6 +13,20 @@ from flattrim.ui.update import UpdatePanel  # noqa: E402
 from flattrim.ui.config_panel import ConfigPanel  # noqa: E402
 
 
+_TAB_BADGE_CSS = b"""
+.tab-update-badge {
+    background-color: #e95420;
+    color: white;
+    border-radius: 9999px;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0;
+    font-weight: bold;
+    font-size: 0.75em;
+}
+"""
+
+
 class FlatTrimApp(Gtk.Application):
     """Application GTK principale."""
 
@@ -24,6 +38,7 @@ class FlatTrimApp(Gtk.Application):
         self.pins: PinsPanel | None = None
         self.update_panel: UpdatePanel | None = None
         self.config_panel: ConfigPanel | None = None
+        self._update_tab_badge: Gtk.Label | None = None
 
     def do_activate(self) -> None:
         if self.win is not None:
@@ -32,13 +47,15 @@ class FlatTrimApp(Gtk.Application):
 
         win = Gtk.ApplicationWindow(application=self, title="FlatTrim")
         win.set_default_size(1000, 680)
-        # Icône de la fenêtre
         import pathlib as _pl
         _icon = _pl.Path(__file__).parent.parent / "data" / "flattrim.png"
         if _icon.exists():
             win.set_icon_from_file(str(_icon))
-        # WM_CLASS pour que le gestionnaire de fenêtres associe la fenêtre au lanceur
         win.set_wmclass("io.github.iky_tg.FlatTrim", "io.github.iky_tg.FlatTrim")
+
+        # CSS pour le badge de l'onglet (appliqué au widget directement)
+        self._tab_provider = Gtk.CssProvider()
+        self._tab_provider.load_from_data(_TAB_BADGE_CSS)
 
         notebook = Gtk.Notebook()
 
@@ -46,35 +63,68 @@ class FlatTrimApp(Gtk.Application):
         self.dashboard = Dashboard()
         notebook.append_page(self.dashboard, Gtk.Label(label="Tableau de bord"))
 
-        # Onglets placeholders
-        self.update_panel = UpdatePanel()
-        notebook.append_page(self.update_panel, Gtk.Label(label="Mise à jour"))
+        # Onglet 2 : Mise à jour — label + badge rond
+        tab_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        tab_box.set_halign(Gtk.Align.CENTER)
+        tab_box.set_valign(Gtk.Align.CENTER)
+        self._update_tab_title = Gtk.Label(label="Mise à jour")
+        self._update_tab_title.show()
+        tab_box.pack_start(self._update_tab_title, False, False, 0)
+
+        self._update_tab_badge = Gtk.Label(label="")
+        self._update_tab_badge.get_style_context().add_class("tab-update-badge")
+        self._update_tab_badge.get_style_context().add_provider(
+            self._tab_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+        self._update_tab_badge.set_valign(Gtk.Align.CENTER)
+        self._update_tab_badge.set_no_show_all(True)  # masqué tant que count == 0
+        tab_box.pack_start(self._update_tab_badge, False, False, 0)
+        tab_box.show_all()
+        self._update_tab_badge.hide()
+
+        self.update_panel = UpdatePanel(on_count_changed=self._on_update_count_changed)
+        notebook.append_page(self.update_panel, tab_box)
+
+        # Onglets 3-5
         self.purge = PurgePanel()
         notebook.append_page(self.purge, Gtk.Label(label="Purge"))
 
         self.pins = PinsPanel()
         notebook.append_page(self.pins, Gtk.Label(label="Protection"))
+
         self.config_panel = ConfigPanel()
         notebook.append_page(self.config_panel, Gtk.Label(label="Configuration"))
+
+        notebook.connect("switch-page", self._on_tab_switched)
+        self._notebook = notebook
 
         win.add(notebook)
         win.connect("destroy", lambda _w: self.quit())
         win.show_all()
         self.win = win
 
-        # Chargement initial des données
         self.dashboard.refresh_async()
         if self.purge is not None:
             self.purge.refresh_async()
         if self.pins is not None:
             self.pins.refresh_async()
+        if self.update_panel is not None:
+            self.update_panel.refresh_update_count()
 
-    def _placeholder(self, text: str) -> Gtk.Widget:
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        label = Gtk.Label(label=text)
-        label.set_margin_top(24)
-        box.pack_start(label, False, False, 0)
-        return box
+    # --------------------------------------------------------------- internes
+
+    def _on_tab_switched(self, _notebook, page, _page_num) -> None:
+        if page is self.update_panel and self.update_panel is not None:
+            self.update_panel.refresh_update_count()
+
+    def _on_update_count_changed(self, count: int) -> None:
+        if self._update_tab_badge is None:
+            return
+        if count > 0:
+            self._update_tab_badge.set_text(str(count))
+            self._update_tab_badge.show()
+        else:
+            self._update_tab_badge.hide()
 
 
 def run() -> int:
