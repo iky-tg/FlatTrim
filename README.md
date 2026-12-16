@@ -6,92 +6,102 @@
 [![GTK3](https://img.shields.io/badge/GTK-3.24-green.svg)](https://www.gtk.org/)
 [![Platform](https://img.shields.io/badge/platform-Linux-lightgrey.svg)]()
 
+> 🌐 **Language / Langue** : English | [Français](README.fr.md)
 
-**Gestionnaire desktop pour Flatpak : tableau de bord, mise à jour, purge.**
+**Desktop manager for Flatpak: dashboard, update, purge.**
 
-FlatTrim est une application GTK3 légère qui vous aide à garder le contrôle sur vos paquets Flatpak. Elle affiche l'espace disque utilisé, détecte les runtimes orphelins, permet de les purger en toute sécurité (avec cases à cocher) et automatise les mises à jour.
+FlatTrim is a lightweight GTK3 application that helps you keep control over your Flatpak packages. It shows disk usage, detects orphan runtimes, lets you purge them safely (with checkboxes), and automates updates.
 
-## Captures d'écran
+## Screenshots
 
-### Tableau de bord
-![Tableau de bord](docs/screenshots/dashboard.png)
+### Dashboard
+![Dashboard](docs/screenshots/dashboard.png)
 
-### Purge des orphelins
+### Purge
 ![Purge](docs/screenshots/purge.png)
 
-### Protection des runtimes
+### Protection (pinning)
 ![Protection](docs/screenshots/protection.png)
 
-### Mise à jour
-![Mise à jour](docs/screenshots/update.png)
+### Update
+![Update](docs/screenshots/update.png)
 
 ### Configuration
 ![Configuration](docs/screenshots/config.png)
 
-## Fonctionnalités
+## Features
 
-- **Tableau de bord** : liste hiérarchique des applications et des runtimes, avec leur taille et version. Les runtimes orphelins sont surlignés en rouge.
-- **Mise à jour** : bouton « Tout mettre à jour » avec log en temps réel.
-- **Purge sécurisée** : liste des orphelins avec cases à cocher. Vous choisissez ce qui est supprimé. La purge réelle utilise `flatpak uninstall --unused`, qui laisse Flatpak décider de ce qui est réellement inutilisé.
-- **Automatisation** : génère un timer systemd user pour mettre à jour Flatpak à la fréquence de votre choix (quotidien, hebdomadaire, mensuel).
-- **Intégration système** : installe/désinstalle les lanceurs (menu des applications et bureau). Sur Linux Mint, peut désactiver la gestion des MAJ Flatpak dans le Gestionnaire de mises à jour.
-- **Configuration** : fichier YAML dans `~/.config/flattrim/flattrim.yaml`.
+- **Dashboard**: hierarchical list of apps and runtimes with size and version. Orphan runtimes are highlighted in red.
+- **Update**: "Check for updates" button, list with checkboxes, "Update selected" button, and "Update all" button. Real-time log.
+- **Safe purge**: list of orphan runtimes with checkboxes. The actual purge uses `flatpak uninstall --unused`, which lets Flatpak decide what is truly unused.
+- **Protection**: pin runtimes with `flatpak mask` so they are neither purged nor updated. Useful for packages needed by apps installed outside Flatpak (e.g. via APT).
+- **Automation**: generates a systemd user timer to update Flatpak at your chosen frequency (daily, weekly, monthly).
+- **System integration**: install/uninstall launchers (application menu and desktop). On Linux Mint, can disable Flatpak update handling in the Update Manager.
+- **Configuration**: YAML file in `~/.config/flattrim/flattrim.yaml`.
 
-## Prérequis
+## Prerequisites
 
-FlatTrim nécessite GTK3 et PyGObject. Sur Debian/Ubuntu/Mint :
+FlatTrim requires GTK3 and PyGObject. On Debian/Ubuntu/Mint:
 
-    sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0
+    sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 python3-yaml
 
-Sur Fedora :
+On Fedora:
 
-    sudo dnf install python3-gobject gtk3
+    sudo dnf install python3-gobject gtk3 python3-pyyaml
 
-Sur Arch Linux :
+On Arch Linux:
 
-    sudo pacman -S python-gobject gtk3
+    sudo pacman -S python-gobject gtk3 python-yaml
 
 ## Installation
 
-Depuis les sources :
+### From source
 
     git clone https://github.com/iky-tg/FlatTrim.git
     cd FlatTrim
     python3 run.py
 
-Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et cochez **« Installer le lanceur dans le menu des applications »**.
+To install the launcher in the menu: open the **Configuration** tab and check **"Install launcher in applications menu"**.
 
-## Utilisation
+### .deb / AppImage
 
-1. **Tableau de bord** : cliquez sur « Rafraîchir » pour scanner vos Flatpaks.
-2. **Mise à jour** : cliquez sur « Tout mettre à jour » et suivez la progression dans le journal.
-3. **Purge** : cochez les orphelins à supprimer, puis cliquez sur « Purger la sélection ». Vous pouvez d'abord vérifier le total affiché.
-4. **Configuration** : activez le timer systemd pour des mises à jour automatiques, installez les lanceurs, ajustez les préférences de purge.
+*(Coming soon: automatic generation via CI)*
 
-## Structure du projet
+## Usage
+
+1. **Dashboard**: click "Refresh" to scan your Flatpaks.
+2. **Update**: click "Check for updates", select the ones you want, then "Update selected" (or "Update all").
+3. **Purge**: check the orphans to remove, then click "Purge selection". You can verify the total first.
+4. **Protection**: pin/unpin runtimes with `flatpak mask`.
+5. **Configuration**: enable the systemd timer for automatic updates, install launchers, adjust purge preferences.
+
+## Project structure
 
     FlatTrim/
     ├── flattrim/
-    │   ├── flatpak.py       # Parsing flatpak list, détection orphelins
-    │   ├── config.py        # Gestion du fichier YAML
-    │   ├── distro.py        # Détection distribution, réglages Mint
-    │   ├── launcher.py      # Création des fichiers .desktop
-    │   ├── timer.py         # Timer systemd
+    │   ├── flatpak.py       # flatpak list parsing, orphan detection, pinning
+    │   ├── config.py        # YAML config file
+    │   ├── distro.py        # distribution detection, Mint integration
+    │   ├── launcher.py      # .desktop file creation
+    │   ├── timer.py         # systemd timer
     │   └── ui/
-    │       ├── app.py       # Fenêtre principale
-    │       ├── dashboard.py # Onglet Tableau de bord
-    │       ├── update.py    # Onglet Mise à jour
-    │       ├── purge.py     # Onglet Purge
-    │       └── config_panel.py # Onglet Configuration
-    ├── run.py               # Point d'entrée
+    │       ├── app.py       # main window
+    │       ├── dashboard.py # Dashboard tab
+    │       ├── update.py    # Update tab
+    │       ├── purge.py     # Purge tab
+    │       ├── pins.py      # Protection tab
+    │       ├── config_panel.py # Configuration tab
+    │       └── widgets.py   # shared widgets (log view, etc.)
+    ├── run.py               # entry point
     ├── requirements.txt
     └── README.md
 
 ## Documentation
 
-- [Contexte du projet (CONTEXT.md)](CONTEXT.md) — point d'entrée pour comprendre FlatTrim en 2 minutes.
-- [Architecture et décisions techniques](docs/architecture.md) — détails sur les modules, les flux, et le « pourquoi » des choix.
+- [Project context (CONTEXT.md)](CONTEXT.md) — entry point to understand FlatTrim in 2 minutes.
+- [Architecture and technical decisions](docs/architecture.md) — details on modules, flows, and the "why" behind choices.
+- French versions: [CONTEXT.fr.md](CONTEXT.fr.md), [docs/architecture.fr.md](docs/architecture.fr.md), [README.fr.md](README.fr.md).
 
-## Licence
+## License
 
-MIT. Voir `LICENSE`.
+MIT. See `LICENSE`.

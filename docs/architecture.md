@@ -1,124 +1,120 @@
-# Architecture de FlatTrim
+# FlatTrim Architecture
 
-Ce document décrit l'architecture technique, les modules, les flux de données et les décisions de conception. Pour un résumé rapide, voir [`CONTEXT.md`](../CONTEXT.md) à la racine.
+> 🌐 **Language / Langue** : English | [Français](architecture.fr.md)
 
-## Vue d'ensemble
+This document describes the technical architecture, modules, data flows, and design decisions. For a quick summary, see [`CONTEXT.md`](../CONTEXT.md) at the repository root.
 
-FlatTrim est une application Python qui se compose de trois couches :
+## Overview
 
-1. **Couche métier** (`flattrim/*.py`) — indépendante de GTK, testable, réutilisable.
-2. **Couche interface** (`flattrim/ui/*.py`) — GTK3, un module par onglet.
-3. **Point d'entrée** (`run.py`) — assemble tout et lance la boucle GTK.
+FlatTrim is a Python application made of three layers:
 
-## Couche métier
+1. **Business layer** (`flattrim/*.py`) — GTK-independent, testable, reusable.
+2. **UI layer** (`flattrim/ui/*.py`) — GTK3, one module per tab.
+3. **Entry point** (`run.py`) — wires everything and starts the GTK loop.
+
+## Business layer
 
 ### `flatpak.py`
 
-Le cœur du projet. Gère toutes les interactions avec `flatpak` via `subprocess`.
+The core of the project. Handles all interactions with `flatpak` via `subprocess`.
 
-**Fonctions principales** :
-- `list_all()` — liste apps + runtimes avec taille (deux appels séparés).
-- `find_orphans(keep_dev_tools=True)` — construit le graphe de dépendances et retourne un `Usage`.
-- `mask(ref)` / `unmask(ref)` — épinglage via `flatpak mask`.
-- `_list_masked_patterns()` — liste les motifs épinglés.
-- `_list_all_referenced_extensions()` — parcourt chaque app et collecte ses extensions déclarées.
+**Main functions**:
+- `list_all()` — lists apps + runtimes with size (two separate calls).
+- `find_orphans(keep_dev_tools=True)` — builds the dependency graph and returns a `Usage`.
+- `mask(ref)` / `unmask(ref)` — pinning via `flatpak mask`.
+- `_list_masked_patterns()` — lists pinned patterns.
+- `_list_all_referenced_extensions()` — iterates each app and collects its declared extensions.
 
-**Détection des orphelins (algorithme)** :
+**Orphan detection (algorithm)**:
 
-```
-used = set()
-used |= runtimes référencés par les apps (flatpak list --app)
-used |= extensions déclarées par chaque app (flatpak info --show-extensions <app>)
-used |= addons d'apps installées (ex: PeaZip.Addon pour PeaZip)
-used |= refs épinglées (flatpak mask)
+    used = set()
+    used |= runtimes referenced by apps (flatpak list --app)
+    used |= extensions declared by each app (flatpak info --show-extensions <app>)
+    used |= addons of installed apps (e.g. PeaZip.Addon for PeaZip)
+    used |= pinned refs (flatpak mask)
 
-orphelins = runtimes - used
-orphelins -= SDK (si keep_dev_tools)
-```
+    orphans = runtimes - used
+    orphans -= SDKs (if keep_dev_tools)
 
-**Gestion des annulations** : `_is_auth_cancelled()` détecte les messages « cancelled », « authentication failed », etc. et lève `AuthCancelled` au lieu de `RuntimeError`.
+**Cancellation handling**: `_is_auth_cancelled()` detects messages like "cancelled", "authentication failed", etc., and raises `AuthCancelled` instead of `RuntimeError`.
 
 ### `config.py`
 
-Dataclasses `Config`, `AutoUpdate`, `Purge` sérialisées en YAML dans `~/.config/flattrim/flattrim.yaml`.
+Dataclasses `Config`, `AutoUpdate`, `Purge` serialized to YAML in `~/.config/flattrim/flattrim.yaml`.
 
 ### `distro.py`
 
-Détection via `/etc/os-release`. Intégration Mint : lecture/écriture de `com.linuxmint.updates show-flatpak-updates` et `auto-update-flatpaks` via `gsettings`.
+Detection via `/etc/os-release`. Mint integration: read/write `com.linuxmint.updates show-flatpak-updates` and `auto-update-flatpaks` via `gsettings`.
 
 ### `launcher.py`
 
-Génère des fichiers `.desktop` dans `~/.local/share/applications/` (menu) et `~/Bureau/` ou `~/Desktop/` (bureau). Inclut `StartupWMClass` pour que l'icône de fenêtre soit associée au lanceur.
+Generates `.desktop` files in `~/.local/share/applications/` (menu) and `~/Bureau/` or `~/Desktop/` (desktop). Includes `StartupWMClass` so the window icon is associated with the launcher.
 
 ### `timer.py`
 
-Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/systemd/user/`. Active via `systemctl --user enable --now`.
+Generates `flattrim-update.service` and `flattrim-update.timer` in `~/.config/systemd/user/`. Activates via `systemctl --user enable --now`.
 
-## Couche interface
+## UI layer
 
-Chaque onglet est une sous-classe de `Gtk.Box` :
+Each tab is a subclass of `Gtk.Box`:
 
-| Fichier | Classe | Rôle |
+| File | Class | Role |
 |---|---|---|
-| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Fenêtre principale, Notebook à 5 onglets |
-| `ui/dashboard.py` | `Dashboard(Gtk.Box)` | TreeView hiérarchique apps/runtimes |
-| `ui/update.py` | `UpdatePanel(Gtk.Box)` | Bouton MAJ + log temps réel |
-| `ui/purge.py` | `PurgePanel(Gtk.Box)` | Liste orphelins avec cases à cocher |
+| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Main window, 5-tab Notebook |
+| `ui/dashboard.py` | `Dashboard(Gtk.Box)` | Hierarchical TreeView of apps/runtimes |
+| `ui/update.py` | `UpdatePanel(Gtk.Box)` | Update list with checkboxes + real-time log |
+| `ui/purge.py` | `PurgePanel(Gtk.Box)` | Orphan list with checkboxes |
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak mask` |
-| `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, lanceurs, mintupdate, purge |
+| `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, launchers, mintupdate, purge |
+| `ui/widgets.py` | `make_log_view()` | Shared log view with Copy/Clear buttons |
 
-**Threading** : les opérations longues (`flatpak list`, `update`, `uninstall`) tournent dans un `threading.Thread` et remontent les résultats à GTK via `GLib.idle_add`. Ça évite de figer l'UI.
+**Threading**: long operations (`flatpak list`, `update`, `uninstall`) run in a `threading.Thread` and push results back to GTK via `GLib.idle_add`. This avoids freezing the UI.
 
-## Flux de données
+## Data flows
 
-**Chargement du dashboard** :
+**Dashboard load**:
 
-```
-Dashboard.refresh_async()
-  -> threading.Thread(_worker)
-    -> flatpak.find_orphans()
-      -> subprocess.run("flatpak list --app ...")
-      -> subprocess.run("flatpak list --runtime ...")
-      -> subprocess.run("flatpak list --app --columns=runtime")
-      -> subprocess.run("flatpak info --show-extensions <app>") pour chaque app
-      -> subprocess.run("flatpak mask")
-    -> retourne Usage
-  -> GLib.idle_add(_render, usage)
-    -> store.clear()
-    -> remplit le TreeStore
-```
+    Dashboard.refresh_async()
+      -> threading.Thread(_worker)
+        -> flatpak.find_orphans()
+          -> subprocess.run("flatpak list --app ...")
+          -> subprocess.run("flatpak list --runtime ...")
+          -> subprocess.run("flatpak list --app --columns=runtime")
+          -> subprocess.run("flatpak info --show-extensions <app>") for each app
+          -> subprocess.run("flatpak mask")
+        -> returns Usage
+      -> GLib.idle_add(_render, usage)
+        -> store.clear()
+        -> fills the TreeStore
 
-**Purge** :
+**Purge**:
 
-```
-PurgePanel._on_purge_clicked()
-  -> dialogue de confirmation
-  -> threading.Thread(_worker_purge)
-    -> subprocess.Popen("flatpak uninstall --unused -y")
-    -> lecture stdout ligne par ligne -> GLib.idle_add(_log, line)
-  -> refresh_async() à la fin
-```
+    PurgePanel._on_purge_clicked()
+      -> confirmation dialog
+      -> threading.Thread(_worker_purge)
+        -> subprocess.Popen("flatpak uninstall --unused -y")
+        -> read stdout line by line -> GLib.idle_add(_log, line)
+      -> refresh_async() at the end
 
-## Décisions de conception
+## Design decisions
 
-**Pourquoi `flatpak uninstall --unused` et pas `flatpak uninstall <ref>` ?**
-`--unused` laisse flatpak décider ce qui est réellement inutilisé. C'est la seule méthode qui évite de casser des dépendances cachées. La liste des orphelins n'est qu'une **estimation** pour l'affichage.
+**Why `flatpak uninstall --unused` and not `flatpak uninstall <ref>`?**
+`--unused` lets flatpak decide what is truly unused. It is the only method that avoids breaking hidden dependencies. The orphan list is only an **estimate** for display.
 
-**Pourquoi garder les SDK par défaut ?**
-Un SDK (`org.*.Sdk`) est un outil de développement, jamais référencé par une app. Sans le filtre `keep_dev_tools`, il apparaîtrait comme orphelin. Le filtre évite de proposer à la purge des outils nécessaires au développement.
+**Why keep SDKs by default?**
+A SDK (`org.*.Sdk`) is a development tool, never referenced by an app. Without the `keep_dev_tools` filter, it would appear as an orphan. The filter avoids proposing to purge tools needed for development.
 
-**Pourquoi `flatpak mask` et pas une liste custom dans la config ?**
-`flatpak mask` est officiel, portable, et empêche aussi les mises à jour. Une liste custom dans la config n'aurait pas cet effet. C'est l'utilisateur qui décide explicitement de protéger un runtime.
+**Why `flatpak mask` and not a custom list in the config?**
+`flatpak mask` is official, portable, and also prevents updates. A custom list in the config would not have that effect. It is the user who explicitly decides to protect a runtime.
 
-**Pourquoi Python + PyGObject plutôt que Go + gotk3 ?**
-`gotk3` est mal maintenu (versions cassées, API instable). PyGObject est le binding officiel maintenu par le projet GNOME. Le passage à Python a éliminé toute une classe de problèmes de compilation.
+**Why Python + PyGObject rather than Go + gotk3?**
+`gotk3` is poorly maintained (broken versions, unstable API). PyGObject is the official binding maintained by the GNOME project. Switching to Python eliminated a whole class of compilation problems.
 
 ## Tests
 
-La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque module Python s'importe sans erreur sur Ubuntu 24.04 avec le Python système. Ce n'est pas exhaustif, mais ça garantit que le code compile et que les dépendances sont correctement déclarées.
+The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python module imports without error on Ubuntu 24.04 with the system Python. It is not exhaustive, but it ensures that the code compiles and that dependencies are correctly declared.
 
-**Tests unitaires à ajouter** (backlog) :
-- `parse_size()` avec différentes locales et unités.
-- `find_orphans()` avec des jeux de données mockés.
-- `_is_auth_cancelled()` avec différentes sorties flatpak.
-
+**Unit tests to add** (backlog):
+- `parse_size()` with different locales and units.
+- `find_orphans()` with mocked datasets.
+- `_is_auth_cancelled()` with different flatpak outputs.
