@@ -49,6 +49,16 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
   - vérifier que le journal défile correctement et affiche toutes les lignes.
 - [ ] Vérifier l'affichage `version_installée → version_disponible` quand plusieurs MAJ sont présentes (déjà validé avec 1 MAJ : `51.3 → 51.3.1`).
 
+## Idées pour la suite (non planifiées)
+
+- **Double-clic sur une ligne** du tableau de bord : afficher une fenêtre de détails pour un runtime (taille, dépendances, apps qui l'utilisent).
+- **Barre de recherche** dans le tableau de bord pour filtrer parmi les apps et runtimes.
+- **Notifications desktop** (libnotify) quand une mise à jour automatique (timer systemd) se termine.
+- **Packaging `.deb`** et/ou **AppImage** pour distribuer FlatTrim sans dépendances Python.
+- **Historique SQLite** des purges et mises à jour (date, refs concernées, espace libéré).
+- **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
+- **Tests unitaires** pour `parse_size`, `find_orphans`, `_is_auth_cancelled`.
+
 ## Ce qui n'est pas encore fait (backlog)
 
 - Packaging `.deb` / AppImage
