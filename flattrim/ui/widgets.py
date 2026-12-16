@@ -8,23 +8,30 @@ from gi.repository import Gtk  # noqa: E402
 
 
 def make_log_view(min_height: int = 100):
-    """Construit un cadre 'Journal' avec boutons Copier et Vider.
+    """Construit un cadre 'Journal' avec titre et boutons Copier/Vider
+    sur la même ligne, puis la zone de texte en dessous.
 
     Retourne un tuple (frame, text_view, text_buffer).
     """
-    frame = Gtk.Frame(label="Journal")
-    vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-    vbox.set_margin_top(6)
-    vbox.set_margin_bottom(6)
-    vbox.set_margin_start(6)
-    vbox.set_margin_end(6)
+    # Cadre sans label par défaut (on met un header custom)
+    frame = Gtk.Frame()
 
-    # Barre de boutons
-    btn_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    # En-tête : titre à gauche, boutons à droite, sur une seule ligne
+    header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    header.set_margin_top(4)
+    header.set_margin_bottom(4)
+    header.set_margin_start(6)
+    header.set_margin_end(6)
+
+    title = Gtk.Label()
+    title.set_markup("<b>Journal</b>")
+    title.set_xalign(0)
+    header.pack_start(title, True, True, 0)
+
     copy_btn = Gtk.Button(label="Copier")
     clear_btn = Gtk.Button(label="Vider")
-    btn_bar.pack_end(clear_btn, False, False, 0)
-    btn_bar.pack_end(copy_btn, False, False, 0)
+    header.pack_end(clear_btn, False, False, 0)
+    header.pack_end(copy_btn, False, False, 0)
 
     # Zone de texte
     text_view = Gtk.TextView()
@@ -36,8 +43,15 @@ def make_log_view(min_height: int = 100):
     scrolled.set_min_content_height(min_height)
     scrolled.add(text_view)
 
-    vbox.pack_start(btn_bar, False, False, 0)
+    # VBox qui contient l'en-tête ET la zone de texte
+    vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+    vbox.set_margin_top(4)
+    vbox.set_margin_bottom(6)
+    vbox.set_margin_start(6)
+    vbox.set_margin_end(6)
+    vbox.pack_start(header, False, False, 0)
     vbox.pack_start(scrolled, True, True, 0)
+
     frame.add(vbox)
 
     # Handlers

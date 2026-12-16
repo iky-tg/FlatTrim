@@ -69,15 +69,7 @@ class PurgePanel(Gtk.Box):
         footer.pack_end(self.select_all_btn, False, False, 0)
         self.pack_start(footer, False, False, 0)
 
-        log_frame = Gtk.Frame(label="Journal")
-        self.log_view = Gtk.TextView()
-        self.log_view.set_editable(False)
-        self.log_view.set_monospace(True)
-        self.log_buf = self.log_view.get_buffer()
-        log_scrolled = Gtk.ScrolledWindow()
-        log_scrolled.set_min_content_height(100)
-        log_scrolled.add(self.log_view)
-        log_frame.add(log_scrolled)
+        log_frame, self.log_view, self.log_buf = make_log_view(min_height=100)
         self.pack_start(log_frame, False, False, 0)
 
     def refresh_async(self) -> None:
