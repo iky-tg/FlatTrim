@@ -9,22 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import flatpak  # noqa: E402
-
-
-# CSS inline pour le badge rond (pas de fichier style.css dans le projet)
-_BADGE_CSS = b"""
-.update-badge {
-    background-color: #e95420;
-    color: white;
-    border-radius: 9999px;
-    min-width: 22px;
-    min-height: 22px;
-    padding: 0;
-    font-weight: bold;
-    font-size: 0.85em;
-}
-"""
+from flattrim.ui.widgets import make_log_view  # noqa: E402
 
 
 class UpdatePanel(Gtk.Box):
@@ -38,24 +23,11 @@ class UpdatePanel(Gtk.Box):
         self.set_margin_start(10)
         self.set_margin_end(10)
 
-        self._updates: list[tuple[str, str, str]] = []  # (ref, v_local, v_remote)
+        self._updates: list[tuple[str, str, str]] = []
         self._checks: list[Gtk.CheckButton] = []
 
         # En-tête
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-
-        # Badge rond (nombre de MAJ dispo) — créé avant le titre pour être à gauche
-        self.badge = Gtk.Label(label="")
-        self.badge.get_style_context().add_class("update-badge")
-        self.badge.set_valign(Gtk.Align.CENTER)
-        self.badge.set_no_show_all(True)  # caché par défaut, show() explicite
-        provider = Gtk.CssProvider()
-        provider.load_from_data(_BADGE_CSS)
-        self.badge.get_style_context().add_provider(
-            provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
-        header.pack_start(self.badge, False, False, 0)
-
         title = Gtk.Label()
         title.set_markup("<b>Mise à jour des flatpaks</b>")
         title.set_xalign(0)
@@ -76,7 +48,7 @@ class UpdatePanel(Gtk.Box):
 
         self.pack_start(header, False, False, 0)
 
-        # Liste des mises à jour disponibles
+        # Liste des mises à jour disponibles (prend tout l'espace)
         self.frame_updates = Gtk.Frame(label="Mises à jour disponibles")
         box_updates = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box_updates.set_margin_top(6)
@@ -91,7 +63,10 @@ class UpdatePanel(Gtk.Box):
         scrolled.add(self.listbox)
         box_updates.pack_start(scrolled, True, True, 0)
 
-        # Barre de sélection
+        self.frame_updates.add(box_updates)
+        self.pack_start(self.frame_updates, True, True, 0)
+
+        # Barre de sélection (placée au-dessus du journal, comme dans Purge)
         sel_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.select_all_btn = Gtk.Button(label="Tout cocher")
         self.select_all_btn.connect("clicked", lambda _b: self._set_all(True))
@@ -104,59 +79,25 @@ class UpdatePanel(Gtk.Box):
         sel_bar.pack_start(self.select_all_btn, False, False, 0)
         sel_bar.pack_start(self.select_none_btn, False, False, 0)
         sel_bar.pack_end(self.update_selected_btn, False, False, 0)
-        box_updates.pack_start(sel_bar, False, False, 0)
+        self.pack_start(sel_bar, False, False, 0)
 
-        self.frame_updates.add(box_updates)
-        self.pack_start(self.frame_updates, False, False, 0)
-
-        # Journal
-        log_frame = Gtk.Frame(label="Journal")
-        self.log_view = Gtk.TextView()
-        self.log_view.set_editable(False)
-        self.log_view.set_monospace(True)
-        self.log_buf = self.log_view.get_buffer()
-        scrolled_log = Gtk.ScrolledWindow()
-        scrolled_log.add(self.log_view)
-        log_frame.add(scrolled_log)
-        self.pack_start(log_frame, True, True, 0)
+        # Journal (même hauteur que dans Purge)
+        log_frame, self.log_view, self.log_buf = make_log_view(min_height=100)
+        self.pack_start(log_frame, False, False, 0)
 
     # ------------------------------------------------------------------ public
 
     def refresh_async(self) -> None:
-        """Appelé par app.py (ne fait rien ici, la vraie méthode est ci-dessous)."""
-        pass
+        """Lance la vérification au démarrage (appelé par app.py)."""
+        self.refresh_update_count()
 
     def refresh_update_count(self) -> None:
-        """Lance le comptage des MAJ en arrière-plan et met à jour le badge.
-        Ne bloque jamais l'UI. Peut être appelé à volonté (ex : switch-page)."""
-        self.badge.set_text("…")
-        self.badge.show()
-        threading.Thread(target=self._worker_count_updates, daemon=True).start()
+        """Vérifie les MAJ et notifie app.py du nombre trouvé."""
+        self._on_check_clicked(None)
 
     # --------------------------------------------------------------- internes
 
-    def _worker_count_updates(self) -> None:
-        try:
-            count = flatpak.count_available_updates()
-        except Exception as e:  # noqa: BLE001
-            GLib.idle_add(self._log, f"Erreur comptage MAJ : {e}")
-            count = 0
-        GLib.idle_add(self._apply_badge, count)
-
-    def _apply_badge(self, count: int) -> bool:
-        if count <= 0:
-            self.badge.hide()
-        else:
-            self.badge.set_text(str(count))
-            self.badge.show()
-        if self._on_count_changed is not None:
-            try:
-                self._on_count_changed(count)
-            except Exception:  # noqa: BLE001
-                pass
-        return False  # GLib.idle_add : une seule exécution
-
-    def _on_check_clicked(self, _btn: Gtk.Button | None) -> None:
+    def _on_check_clicked(self, _btn) -> None:
         self.check_btn.set_sensitive(False)
         self.status_label.set_text("Vérification…")
         self._log("→ flatpak remote-ls --updates")
@@ -164,7 +105,6 @@ class UpdatePanel(Gtk.Box):
 
     def _worker_check(self) -> None:
         try:
-            # Versions disponibles dans le dépôt
             proc = subprocess.run(
                 ["flatpak", "remote-ls", "--updates", "--columns=ref,version"],
                 capture_output=True, text=True,
@@ -179,7 +119,6 @@ class UpdatePanel(Gtk.Box):
                 if len(parts) >= 2:
                     remote[parts[0]] = parts[1]
 
-            # Versions installées localement
             proc2 = subprocess.run(
                 ["flatpak", "list", "--columns=ref,version"],
                 capture_output=True, text=True,
@@ -204,8 +143,6 @@ class UpdatePanel(Gtk.Box):
                 key = ref[4:] if ref.startswith("app/") else (ref[8:] if ref.startswith("runtime/") else ref)
                 updates.append((ref, local.get(key, "?"), v_remote))
             GLib.idle_add(self._render_updates, updates)
-            # Mettre à jour aussi le badge (cohérence avec la liste)
-            GLib.idle_add(self._apply_badge, len(updates))
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, f"Erreur : {e}")
             GLib.idle_add(self.check_btn.set_sensitive, True)
@@ -253,6 +190,11 @@ class UpdatePanel(Gtk.Box):
         self.listbox.show_all()
         self.check_btn.set_sensitive(True)
         self._update_selection_state()
+        if self._on_count_changed is not None:
+            try:
+                self._on_count_changed(len(updates))
+            except Exception:  # noqa: BLE001
+                pass
         return False
 
     def _update_selection_state(self) -> None:

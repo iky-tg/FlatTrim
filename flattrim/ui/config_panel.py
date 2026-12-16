@@ -1,12 +1,14 @@
 """Onglet Configuration : timer systemd, lanceurs, préférences."""
 from __future__ import annotations
 
+import pathlib
+
 import subprocess
 
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import GdkPixbuf, Gtk  # noqa: E402
 
 from flattrim import config, distro, launcher, timer  # noqa: E402
 
@@ -137,6 +139,66 @@ class ConfigPanel(Gtk.Box):
 
         frame_launchers.add(box_launchers)
         self.pack_start(frame_launchers, False, False, 0)
+
+        # --- Crédits
+        frame_credits = Gtk.Frame(label="Crédits")
+        box_credits = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_credits.set_margin_top(10)
+        box_credits.set_margin_bottom(10)
+        box_credits.set_margin_start(10)
+        box_credits.set_margin_end(10)
+
+        # Images côte à côte
+        img_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=24)
+        img_row.set_halign(Gtk.Align.CENTER)
+
+        data_dir = pathlib.Path(__file__).parent.parent / "data"
+        app_icon_path = data_dir / "flattrim.png"
+        avatar_path = data_dir / "avatar.png"
+
+        if app_icon_path.exists():
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_size(str(app_icon_path), 64, 64)
+                img_app = Gtk.Image.new_from_pixbuf(pixbuf)
+                img_row.pack_start(img_app, False, False, 0)
+            except Exception as e:  # noqa: BLE001
+                print("Erreur chargement icône crédits:", e)
+
+        if avatar_path.exists():
+            try:
+                pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_size(str(avatar_path), 64, 64)
+                img_avatar = Gtk.Image.new_from_pixbuf(pixbuf)
+                img_row.pack_start(img_avatar, False, False, 0)
+            except Exception as e:  # noqa: BLE001
+                print("Erreur chargement avatar:", e)
+
+        box_credits.pack_start(img_row, False, False, 0)
+
+        lbl_credit = Gtk.Label()
+        lbl_credit.set_markup(
+            "<small>Créé par <b>iky_tg</b>. Code écrit avec l'aide de Claude (Anthropic).</small>"
+        )
+        lbl_credit.set_justify(Gtk.Justification.CENTER)
+        box_credits.pack_start(lbl_credit, False, False, 0)
+
+        lbl_license = Gtk.Label()
+        lbl_license.set_markup(
+            "<small>Licence MIT : libre d'utiliser, modifier et partager, "
+            "à condition de garder la mention de l'auteur et de la licence.</small>"
+        )
+        lbl_license.set_justify(Gtk.Justification.CENTER)
+        lbl_license.set_line_wrap(True)
+        box_credits.pack_start(lbl_license, False, False, 0)
+
+        lbl_link = Gtk.Label()
+        lbl_link.set_markup(
+            '<small><a href="https://github.com/iky-tg/FlatTrim">https://github.com/iky-tg/FlatTrim</a></small>'
+        )
+        lbl_link.set_justify(Gtk.Justification.CENTER)
+        box_credits.pack_start(lbl_link, False, False, 0)
+
+        frame_credits.add(box_credits)
+        self.pack_start(frame_credits, False, False, 0)
 
         # --- Zone de log / message
         self.info_label = Gtk.Label(label="")

@@ -10,6 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
+from flattrim.ui.widgets import make_log_view
 
 
 class PurgePanel(Gtk.Box):

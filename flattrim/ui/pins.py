@@ -9,6 +9,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
+from flattrim.ui.widgets import make_log_view
 
 
 class PinsPanel(Gtk.Box):
@@ -66,15 +67,7 @@ class PinsPanel(Gtk.Box):
         self.pack_start(frame, True, True, 0)
 
         # Journal compact
-        log_frame = Gtk.Frame(label="Journal")
-        self.log_view = Gtk.TextView()
-        self.log_view.set_editable(False)
-        self.log_view.set_monospace(True)
-        self.log_buf = self.log_view.get_buffer()
-        log_scrolled = Gtk.ScrolledWindow()
-        log_scrolled.set_min_content_height(80)
-        log_scrolled.add(self.log_view)
-        log_frame.add(log_scrolled)
+        log_frame, self.log_view, self.log_buf = make_log_view(min_height=100)
         self.pack_start(log_frame, False, False, 0)
 
     # ------------------------------------------------------------------ public
