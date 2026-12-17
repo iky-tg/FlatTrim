@@ -40,6 +40,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "dash_apps": "▾ Applications",
         "dash_orphan_suffix": "⚠ {name}  (orphan)",
         "dash_error": "Error : {error}",
+        "dash_size": "Size",
+        "dash_version": "Version",
+        "dash_arch": "Arch",
         # Onglet Mise à jour
         "upd_title": "Flatpak updates",
         "upd_check": "Check for updates",
@@ -55,6 +58,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "upd_status_error": "Error (code {code})",
         "upd_no_updates": "No updates available.",
         "upd_frame_title": "Available updates",
+        "upd_log_remote_ls": "→ flatpak remote-ls --updates",
+        "upd_log_update_cmd": "→ flatpak update -y {refs}",
+        "upd_log_update_all_cmd": "→ flatpak update -y --noninteractive",
+        "upd_log_done": "✓ Update complete.",
+        "upd_log_failed": "✗ Failed (code {code})",
         # Onglet Purge
         "purge_title": "Purge orphan runtimes",
         "purge_explanation": "Orphan runtimes are not referenced by any installed application. You can select them to remove them. To protect a specific runtime, use the 'Protection' tab.",
@@ -147,6 +155,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "dash_apps": "▾ Applications",
         "dash_orphan_suffix": "⚠ {name}  (orphelin)",
         "dash_error": "Erreur : {error}",
+        "dash_size": "Taille",
+        "dash_version": "Version",
+        "dash_arch": "Arch",
         # Onglet Mise à jour
         "upd_title": "Mise à jour des flatpaks",
         "upd_check": "Vérifier les mises à jour",
@@ -162,6 +173,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "upd_status_error": "Erreur (code {code})",
         "upd_no_updates": "Aucune mise à jour disponible.",
         "upd_frame_title": "Mises à jour disponibles",
+        "upd_log_remote_ls": "→ flatpak remote-ls --updates",
+        "upd_log_update_cmd": "→ flatpak update -y {refs}",
+        "upd_log_update_all_cmd": "→ flatpak update -y --noninteractive",
+        "upd_log_done": "✓ Mise à jour terminée.",
+        "upd_log_failed": "✗ Échec (code {code})",
         # Onglet Purge
         "purge_title": "Purge des runtimes orphelins",
         "purge_explanation": "Les runtimes orphelins ne sont référencés par aucune application installée. Vous pouvez les sélectionner pour les supprimer. Pour protéger un runtime spécifique, utilisez l'onglet « Protection ».",
