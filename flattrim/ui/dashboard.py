@@ -41,7 +41,7 @@ class Dashboard(Gtk.Box):
         col_name.set_expand(True)
         self.view.append_column(col_name)
 
-        for title, idx in (("Version", 1), ("Arch", 2), ("Taille", 3)):
+        for title, idx in ((tr("dash_version"), 1), (tr("dash_arch"), 2), (tr("dash_size"), 3)):
             renderer = Gtk.CellRendererText()
             col = Gtk.TreeViewColumn(title, renderer, text=idx)
             self.view.append_column(col)

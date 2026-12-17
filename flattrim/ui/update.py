@@ -10,6 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim.ui.widgets import make_log_view  # noqa: E402
+from flattrim.i18n import tr  # noqa: E402
 
 
 class UpdatePanel(Gtk.Box):
@@ -29,27 +30,27 @@ class UpdatePanel(Gtk.Box):
         # En-tête
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         title = Gtk.Label()
-        title.set_markup("<b>Mise à jour des flatpaks</b>")
+        title.set_markup(f"<b>{tr('upd_title')}</b>")
         title.set_xalign(0)
         header.pack_start(title, True, True, 0)
 
-        self.check_btn = Gtk.Button(label="Vérifier les mises à jour")
+        self.check_btn = Gtk.Button(label=tr("upd_check"))
         self.check_btn.connect("clicked", self._on_check_clicked)
         header.pack_end(self.check_btn, False, False, 0)
 
-        self.update_all_btn = Gtk.Button(label="Tout mettre à jour")
+        self.update_all_btn = Gtk.Button(label=tr("upd_update_all"))
         self.update_all_btn.get_style_context().add_class("suggested-action")
         self.update_all_btn.connect("clicked", self._on_update_all_clicked)
         header.pack_end(self.update_all_btn, False, False, 0)
 
-        self.status_label = Gtk.Label(label="Prêt")
+        self.status_label = Gtk.Label(label=tr("upd_status_ready"))
         self.status_label.set_xalign(0)
         header.pack_start(self.status_label, False, False, 0)
 
         self.pack_start(header, False, False, 0)
 
         # Liste des mises à jour disponibles (prend tout l'espace)
-        self.frame_updates = Gtk.Frame(label="Mises à jour disponibles")
+        self.frame_updates = Gtk.Frame(label=tr("upd_frame_title"))
         box_updates = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box_updates.set_margin_top(6)
         box_updates.set_margin_bottom(6)
@@ -68,11 +69,11 @@ class UpdatePanel(Gtk.Box):
 
         # Barre de sélection (placée au-dessus du journal, comme dans Purge)
         sel_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.select_all_btn = Gtk.Button(label="Tout cocher")
+        self.select_all_btn = Gtk.Button(label=tr("upd_select_all"))
         self.select_all_btn.connect("clicked", lambda _b: self._set_all(True))
-        self.select_none_btn = Gtk.Button(label="Tout décocher")
+        self.select_none_btn = Gtk.Button(label=tr("upd_select_none"))
         self.select_none_btn.connect("clicked", lambda _b: self._set_all(False))
-        self.update_selected_btn = Gtk.Button(label="Mettre à jour la sélection")
+        self.update_selected_btn = Gtk.Button(label=tr("upd_update_selected"))
         self.update_selected_btn.get_style_context().add_class("suggested-action")
         self.update_selected_btn.connect("clicked", self._on_update_selected_clicked)
         self.update_selected_btn.set_sensitive(False)
@@ -99,8 +100,8 @@ class UpdatePanel(Gtk.Box):
 
     def _on_check_clicked(self, _btn) -> None:
         self.check_btn.set_sensitive(False)
-        self.status_label.set_text("Vérification…")
-        self._log("→ flatpak remote-ls --updates")
+        self.status_label.set_text(tr("upd_status_checking"))
+        self._log(tr("upd_log_remote_ls"))
         threading.Thread(target=self._worker_check, daemon=True).start()
 
     def _worker_check(self) -> None:
@@ -155,12 +156,12 @@ class UpdatePanel(Gtk.Box):
 
         if not updates:
             row = Gtk.ListBoxRow()
-            lbl = Gtk.Label(label="Aucune mise à jour disponible.")
+            lbl = Gtk.Label(label=tr("upd_no_updates"))
             lbl.set_margin_top(12)
             lbl.set_margin_bottom(12)
             row.add(lbl)
             self.listbox.add(row)
-            self.status_label.set_text("À jour")
+            self.status_label.set_text(tr("upd_status_up_to_date"))
         else:
             for ref, v_local, v_remote in updates:
                 row = Gtk.ListBoxRow()
@@ -185,7 +186,7 @@ class UpdatePanel(Gtk.Box):
                 hbox.pack_end(ver_lbl, False, False, 0)
                 row.add(hbox)
                 self.listbox.add(row)
-            self.status_label.set_text(f"{len(updates)} mise(s) à jour disponible(s)")
+            self.status_label.set_text(tr("upd_status_available", count=len(updates)))
 
         self.listbox.show_all()
         self.check_btn.set_sensitive(True)
@@ -217,19 +218,19 @@ class UpdatePanel(Gtk.Box):
         if not refs:
             return
         self._log("")
-        self._log(f"→ flatpak update -y {' '.join(refs)}")
+        self._log(tr("upd_log_update_cmd", refs=" ".join(refs)))
         self._run_update(["flatpak", "update", "-y", "--noninteractive", *refs])
 
     def _on_update_all_clicked(self, _btn: Gtk.Button) -> None:
         self._log("")
-        self._log("→ flatpak update -y --noninteractive")
+        self._log(tr("upd_log_update_all_cmd"))
         self._run_update(["flatpak", "update", "-y", "--noninteractive"])
 
     def _run_update(self, cmd: list[str]) -> None:
         self.check_btn.set_sensitive(False)
         self.update_all_btn.set_sensitive(False)
         self.update_selected_btn.set_sensitive(False)
-        self.status_label.set_text("Mise à jour en cours…")
+        self.status_label.set_text(tr("upd_status_updating"))
         threading.Thread(target=self._worker_run_update, args=(cmd,), daemon=True).start()
 
     def _worker_run_update(self, cmd: list[str]) -> None:
@@ -247,11 +248,11 @@ class UpdatePanel(Gtk.Box):
                 GLib.idle_add(self._log, line)
         rc = proc.wait()
         if rc == 0:
-            GLib.idle_add(self._log, "✓ Mise à jour terminée.")
-            GLib.idle_add(self.status_label.set_text, "À jour")
+            GLib.idle_add(self._log, tr("upd_log_done"))
+            GLib.idle_add(self.status_label.set_text, tr("upd_status_up_to_date"))
         else:
-            GLib.idle_add(self._log, f"✗ Échec (code {rc})")
-            GLib.idle_add(self.status_label.set_text, f"Erreur (code {rc})")
+            GLib.idle_add(self._log, tr("upd_log_failed", code=rc))
+            GLib.idle_add(self.status_label.set_text, tr("upd_status_error", code=rc))
         GLib.idle_add(self.check_btn.set_sensitive, True)
         GLib.idle_add(self.update_all_btn.set_sensitive, True)
         GLib.idle_add(self._update_selection_state)
