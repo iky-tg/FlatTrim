@@ -38,6 +38,10 @@ class UpdatePanel(Gtk.Box):
         self.check_btn.connect("clicked", self._on_check_clicked)
         header.pack_end(self.check_btn, False, False, 0)
 
+        self.refresh_meta_btn = Gtk.Button(label=tr("upd_refresh_meta"))
+        self.refresh_meta_btn.connect("clicked", self._on_refresh_meta_clicked)
+        header.pack_end(self.refresh_meta_btn, False, False, 0)
+
         self.update_all_btn = Gtk.Button(label=tr("upd_update_all"))
         self.update_all_btn.get_style_context().add_class("suggested-action")
         self.update_all_btn.connect("clicked", self._on_update_all_clicked)
@@ -97,6 +101,34 @@ class UpdatePanel(Gtk.Box):
         self._on_check_clicked(None)
 
     # --------------------------------------------------------------- internes
+
+    def _on_refresh_meta_clicked(self, _btn) -> None:
+        self.check_btn.set_sensitive(False)
+        self.refresh_meta_btn.set_sensitive(False)
+        self.status_label.set_text(tr("upd_status_checking"))
+        self._log(tr("upd_log_appstream"))
+        threading.Thread(target=self._worker_refresh_meta, daemon=True).start()
+
+    def _worker_refresh_meta(self) -> None:
+        try:
+            proc = subprocess.Popen(
+                ["flatpak", "update", "--appstream"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                line = line.rstrip("\n")
+                if line:
+                    GLib.idle_add(self._log, line)
+            proc.wait()
+        except Exception as e:  # noqa: BLE001
+            GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
+        GLib.idle_add(self.refresh_meta_btn.set_sensitive, True)
+        # Relancer la vérification des MAJ après le refresh
+        GLib.idle_add(self._on_check_clicked, None)
 
     def _on_check_clicked(self, _btn) -> None:
         self.check_btn.set_sensitive(False)
