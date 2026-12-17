@@ -133,6 +133,36 @@ class ConfigPanel(Gtk.Box):
         frame_launchers.add(box_launchers)
         self.pack_start(frame_launchers, False, False, 0)
 
+        # --- Section Langue
+        frame_language = Gtk.Frame(label=tr("cfg_language_title"))
+        box_language = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_language.set_margin_top(8)
+        box_language.set_margin_bottom(8)
+        box_language.set_margin_start(8)
+        box_language.set_margin_end(8)
+
+        hbox_lang = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hbox_lang.pack_start(Gtk.Label(label=tr("cfg_language_label")), False, False, 0)
+        self.combo_language = Gtk.ComboBoxText()
+        self.combo_language.append("auto", tr("cfg_language_auto"))
+        self.combo_language.append("fr", tr("cfg_language_fr"))
+        self.combo_language.append("en", tr("cfg_language_en"))
+        self.combo_language.set_active_id(self.cfg.language or "auto")
+        self.combo_language.connect("changed", self._on_language_changed)
+        hbox_lang.pack_start(self.combo_language, False, False, 0)
+        box_language.pack_start(hbox_lang, False, False, 0)
+
+        hint_lang = Gtk.Label()
+        hint_lang.set_markup(
+            f"<small>{tr('cfg_flash_language_changed')}</small>"
+        )
+        hint_lang.set_xalign(0)
+        hint_lang.set_line_wrap(True)
+        box_language.pack_start(hint_lang, False, False, 0)
+
+        frame_language.add(box_language)
+        self.pack_start(frame_language, False, False, 0)
+
         # --- Crédits
         frame_credits = Gtk.Frame(label=tr("cfg_credits_title"))
         box_credits = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -217,6 +247,14 @@ class ConfigPanel(Gtk.Box):
                 self.status_timer.set_text(tr("cfg_timer_error", error=str(e)))
         else:
             self.status_timer.set_text(tr("cfg_timer_disabled"))
+
+    def _on_language_changed(self, combo: Gtk.ComboBoxText) -> None:
+        if self._building:
+            return
+        new_lang = combo.get_active_id() or "auto"
+        self.cfg.language = new_lang
+        self._save()
+        self._flash(tr("cfg_flash_language_changed"))
 
     def _flash(self, msg: str, is_error: bool = False) -> None:
         self.info_label.set_markup(
