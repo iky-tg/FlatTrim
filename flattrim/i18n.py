@@ -1,0 +1,296 @@
+"""Internationalisation (i18n) pour FlatTrim.
+
+Système simple basé sur un dictionnaire Python. La langue courante est
+déterminée par (par ordre de priorité) :
+1. Le champ `language` de la config (si != "auto")
+2. La variable d'environnement LANG / LC_ALL (si elle commence par "fr" ou "en")
+3. Fallback sur "en"
+
+Usage :
+    from flattrim.i18n import tr
+    label = tr("tab_dashboard")  # -> "Tableau de bord" en FR, "Dashboard" en EN
+"""
+from __future__ import annotations
+
+import os
+import threading
+
+# Langue courante (thread-safe pour le rechargement dynamique)
+_current_language: str = "en"
+_lock = threading.Lock()
+
+
+# ---------------------------------------------------------------------------
+# Dictionnaire de traduction
+# ---------------------------------------------------------------------------
+
+_TRANSLATIONS: dict[str, dict[str, str]] = {
+    "en": {
+        # Onglets
+        "tab_dashboard": "Dashboard",
+        "tab_update": "Update",
+        "tab_purge": "Purge",
+        "tab_pins": "Protection",
+        "tab_config": "Configuration",
+        # Onglet Tableau de bord
+        "dash_total": "Total flatpaks : {size}",
+        "dash_recoverable": "Recoverable (estimate) : {size} — {count} orphans",
+        "dash_refresh": "⟳ Refresh",
+        "dash_runtimes": "▾ Runtimes / Extensions",
+        "dash_apps": "▾ Applications",
+        "dash_orphan_suffix": "⚠ {name}  (orphan)",
+        "dash_error": "Error : {error}",
+        # Onglet Mise à jour
+        "upd_title": "Flatpak updates",
+        "upd_check": "Check for updates",
+        "upd_update_all": "Update all",
+        "upd_update_selected": "Update selected",
+        "upd_select_all": "Check all",
+        "upd_select_none": "Uncheck all",
+        "upd_status_ready": "Ready",
+        "upd_status_checking": "Checking…",
+        "upd_status_updating": "Updating…",
+        "upd_status_up_to_date": "Up to date",
+        "upd_status_available": "{count} update(s) available",
+        "upd_status_error": "Error (code {code})",
+        "upd_no_updates": "No updates available.",
+        "upd_frame_title": "Available updates",
+        # Onglet Purge
+        "purge_title": "Purge orphan runtimes",
+        "purge_explanation": "Orphan runtimes are not referenced by any installed application. You can select them to remove them. To protect a specific runtime, use the 'Protection' tab.",
+        "purge_frame_title": "Detected orphan runtimes",
+        "purge_no_orphans": "No orphans detected.",
+        "purge_selection": "Selection : {count} runtime(s) — {size}",
+        "purge_select_all": "Check all",
+        "purge_select_none": "Uncheck all",
+        "purge_button": "Purge selection",
+        "purge_confirm_title": "Confirm purge",
+        "purge_confirm_text": "{count} runtime(s) will be removed.\nFlatpak will only remove those it deems truly unused.",
+        "purge_log_start": "→ Purge requested ({count} ref(s) checked)…",
+        "purge_log_cmd": "→ flatpak uninstall --unused -y",
+        "purge_log_done": "✓ Purge complete.",
+        # Onglet Protection
+        "pins_title": "Runtime protection",
+        "pins_refresh": "⟳ Refresh",
+        "pins_explanation": "A protected package (🔒) will never be proposed for purge and will no longer receive automatic updates. Use this for packages that are not detected as used by FlatTrim but are necessary for applications installed outside Flatpak (e.g. via APT).",
+        "pins_frame_title": "Installed runtimes",
+        "pins_no_runtimes": "No runtime installed.",
+        "pins_btn_pin": "📌 Pin",
+        "pins_btn_pinned": "🔒 Pinned",
+        "pins_tooltip_pin": "Click to pin (protect)",
+        "pins_tooltip_unpin": "Click to unpin",
+        "pins_log_pinned": "🔒 Protected : {ref}",
+        "pins_log_unpinned": "🔓 Protection removed : {ref}",
+        "pins_log_cancel": "Cancelled.",
+        # Onglet Configuration
+        "cfg_title_autoupdate": "Automatic update",
+        "cfg_check_autoupdate": "Enable automatic update (systemd timer)",
+        "cfg_frequency": "Frequency :",
+        "cfg_daily": "Daily",
+        "cfg_weekly": "Weekly",
+        "cfg_monthly": "Monthly",
+        "cfg_hour": "Hour :",
+        "cfg_timer_disabled": "Systemd timer : disabled",
+        "cfg_timer_active": "Systemd timer : active",
+        "cfg_timer_inactive": "Systemd timer : inactive",
+        "cfg_timer_error": "Timer : error ({error})",
+        "cfg_purge_title": "Purge",
+        "cfg_check_keep_dev": "Never propose SDKs (org.*.Sdk) for purge",
+        "cfg_mint_title": "Update Manager",
+        "cfg_check_mint": "Let mintupdate handle Flatpak updates",
+        "cfg_mint_hint": "If unchecked, FlatTrim is solely responsible for Flatpak updates (via the button or the timer).",
+        "cfg_mint_other_distro": "On this distribution, there is no centralized Flatpak update manager. If you use GNOME Software or KDE Discover, check their settings manually.",
+        "cfg_launchers_title": "Launchers",
+        "cfg_check_menu": "Install launcher in applications menu",
+        "cfg_check_desktop": "Install launcher on desktop",
+        "cfg_language_title": "Language",
+        "cfg_language_label": "Interface language :",
+        "cfg_language_auto": "Auto (system)",
+        "cfg_language_fr": "Français",
+        "cfg_language_en": "English",
+        "cfg_credits_title": "Credits",
+        "cfg_credits_author": "Created by <b>iky_tg</b>. Code written with the help of Claude (Anthropic).",
+        "cfg_credits_license": "MIT License: free to use, modify and share, provided you keep the author and license notice.",
+        "cfg_flash_timer_updated": "Timer updated.",
+        "cfg_flash_timer_disabled": "Timer disabled.",
+        "cfg_flash_timer_error": "Systemd error : {error}",
+        "cfg_flash_error": "Error : {error}",
+        "cfg_flash_schedule_updated": "Schedule updated.",
+        "cfg_flash_pref_saved": "Preference saved.",
+        "cfg_flash_launcher_installed": "Launcher installed : {path}",
+        "cfg_flash_launcher_menu_removed": "Menu launcher removed.",
+        "cfg_flash_launcher_desktop_created": "Launcher created on desktop : {path}",
+        "cfg_flash_launcher_desktop_removed": "Desktop launcher removed.",
+        "cfg_flash_mint_enabled": "Flatpak handling in mintupdate : enabled.",
+        "cfg_flash_mint_disabled": "Flatpak handling in mintupdate : disabled.",
+        "cfg_flash_mint_error": "Unable to modify mintupdate setting.",
+        "cfg_flash_language_changed": "Language changed. Restart to apply fully.",
+        # Journal (widgets)
+        "log_title": "Log",
+        "log_copy": "Copy",
+        "log_clear": "Clear",
+        # Erreurs génériques
+        "err_flatpak_list": "flatpak list failed: {error}",
+    },
+    "fr": {
+        # Onglets
+        "tab_dashboard": "Tableau de bord",
+        "tab_update": "Mise à jour",
+        "tab_purge": "Purge",
+        "tab_pins": "Protection",
+        "tab_config": "Configuration",
+        # Onglet Tableau de bord
+        "dash_total": "Total flatpaks : {size}",
+        "dash_recoverable": "Récupérable (estimation) : {size} — {count} orphelins",
+        "dash_refresh": "⟳ Rafraîchir",
+        "dash_runtimes": "▾ Runtimes / Extensions",
+        "dash_apps": "▾ Applications",
+        "dash_orphan_suffix": "⚠ {name}  (orphelin)",
+        "dash_error": "Erreur : {error}",
+        # Onglet Mise à jour
+        "upd_title": "Mise à jour des flatpaks",
+        "upd_check": "Vérifier les mises à jour",
+        "upd_update_all": "Tout mettre à jour",
+        "upd_update_selected": "Mettre à jour la sélection",
+        "upd_select_all": "Tout cocher",
+        "upd_select_none": "Tout décocher",
+        "upd_status_ready": "Prêt",
+        "upd_status_checking": "Vérification…",
+        "upd_status_updating": "Mise à jour en cours…",
+        "upd_status_up_to_date": "À jour",
+        "upd_status_available": "{count} mise(s) à jour disponible(s)",
+        "upd_status_error": "Erreur (code {code})",
+        "upd_no_updates": "Aucune mise à jour disponible.",
+        "upd_frame_title": "Mises à jour disponibles",
+        # Onglet Purge
+        "purge_title": "Purge des runtimes orphelins",
+        "purge_explanation": "Les runtimes orphelins ne sont référencés par aucune application installée. Vous pouvez les sélectionner pour les supprimer. Pour protéger un runtime spécifique, utilisez l'onglet « Protection ».",
+        "purge_frame_title": "Runtimes orphelins détectés",
+        "purge_no_orphans": "Aucun orphelin détecté.",
+        "purge_selection": "Sélection : {count} runtime(s) — {size}",
+        "purge_select_all": "Tout cocher",
+        "purge_select_none": "Tout décocher",
+        "purge_button": "Purger la sélection",
+        "purge_confirm_title": "Confirmer la purge",
+        "purge_confirm_text": "{count} runtime(s) seront supprimés.\nFlatpak ne supprimera que ceux qu'il juge réellement inutilisés.",
+        "purge_log_start": "→ Purge demandée ({count} ref(s) cochée(s))…",
+        "purge_log_cmd": "→ flatpak uninstall --unused -y",
+        "purge_log_done": "✓ Purge terminée.",
+        # Onglet Protection
+        "pins_title": "Protection des runtimes",
+        "pins_refresh": "⟳ Rafraîchir",
+        "pins_explanation": "Un paquet protégé (🔒) ne sera jamais proposé à la purge et ne recevra plus de mises à jour automatiques. Utilisez ceci pour les paquets qui ne sont pas détectés comme utilisés par FlatTrim mais qui sont nécessaires à des applications installées hors Flatpak (par exemple via APT).",
+        "pins_frame_title": "Runtimes installés",
+        "pins_no_runtimes": "Aucun runtime installé.",
+        "pins_btn_pin": "📌 Épingler",
+        "pins_btn_pinned": "🔒 Épinglé",
+        "pins_tooltip_pin": "Cliquer pour épingler (protéger)",
+        "pins_tooltip_unpin": "Cliquer pour désépingler",
+        "pins_log_pinned": "🔒 Protégé : {ref}",
+        "pins_log_unpinned": "🔓 Protection retirée : {ref}",
+        "pins_log_cancel": "Annulation.",
+        # Onglet Configuration
+        "cfg_title_autoupdate": "Mise à jour automatique",
+        "cfg_check_autoupdate": "Activer la mise à jour automatique (timer systemd)",
+        "cfg_frequency": "Fréquence :",
+        "cfg_daily": "Quotidien",
+        "cfg_weekly": "Hebdomadaire",
+        "cfg_monthly": "Mensuel",
+        "cfg_hour": "Heure :",
+        "cfg_timer_disabled": "Timer systemd : désactivé",
+        "cfg_timer_active": "Timer systemd : actif",
+        "cfg_timer_inactive": "Timer systemd : inactif",
+        "cfg_timer_error": "Timer : erreur ({error})",
+        "cfg_purge_title": "Purge",
+        "cfg_check_keep_dev": "Ne jamais proposer les SDK (org.*.Sdk) à la purge",
+        "cfg_mint_title": "Gestionnaire de mises à jour",
+        "cfg_check_mint": "Laisser mintupdate gérer les mises à jour Flatpak",
+        "cfg_mint_hint": "Si décoché, FlatTrim est seul à gérer les MAJ flatpak (via le bouton ou le timer).",
+        "cfg_mint_other_distro": "Sur cette distribution, il n'y a pas de gestionnaire centralisé des mises à jour Flatpak. Si vous utilisez GNOME Software ou KDE Discover, vérifiez leurs réglages manuellement.",
+        "cfg_launchers_title": "Lanceurs",
+        "cfg_check_menu": "Installer le lanceur dans le menu des applications",
+        "cfg_check_desktop": "Installer le lanceur sur le bureau",
+        "cfg_language_title": "Langue",
+        "cfg_language_label": "Langue de l'interface :",
+        "cfg_language_auto": "Auto (système)",
+        "cfg_language_fr": "Français",
+        "cfg_language_en": "English",
+        "cfg_credits_title": "Crédits",
+        "cfg_credits_author": "Créé par <b>iky_tg</b>. Code écrit avec l'aide de Claude (Anthropic).",
+        "cfg_credits_license": "Licence MIT : libre d'utiliser, modifier et partager, à condition de garder la mention de l'auteur et de la licence.",
+        "cfg_flash_timer_updated": "Timer mis à jour.",
+        "cfg_flash_timer_disabled": "Timer désactivé.",
+        "cfg_flash_timer_error": "Erreur systemd : {error}",
+        "cfg_flash_error": "Erreur : {error}",
+        "cfg_flash_schedule_updated": "Planification mise à jour.",
+        "cfg_flash_pref_saved": "Préférence enregistrée.",
+        "cfg_flash_launcher_installed": "Lanceur installé : {path}",
+        "cfg_flash_launcher_menu_removed": "Lanceur du menu retiré.",
+        "cfg_flash_launcher_desktop_created": "Lanceur créé sur le bureau : {path}",
+        "cfg_flash_launcher_desktop_removed": "Lanceur du bureau retiré.",
+        "cfg_flash_mint_enabled": "Gestion Flatpak dans mintupdate : activé.",
+        "cfg_flash_mint_disabled": "Gestion Flatpak dans mintupdate : désactivé.",
+        "cfg_flash_mint_error": "Impossible de modifier le réglage mintupdate.",
+        "cfg_flash_language_changed": "Langue changée. Redémarrez pour appliquer complètement.",
+        # Journal (widgets)
+        "log_title": "Journal",
+        "log_copy": "Copier",
+        "log_clear": "Vider",
+        # Erreurs génériques
+        "err_flatpak_list": "échec de flatpak list : {error}",
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# API publique
+# ---------------------------------------------------------------------------
+
+def set_language(lang: str) -> None:
+    """Définit la langue courante ('fr' ou 'en')."""
+    global _current_language
+    lang = (lang or "en").lower()
+    if lang not in _TRANSLATIONS:
+        lang = "en"
+    with _lock:
+        _current_language = lang
+
+
+def get_language() -> str:
+    """Retourne la langue courante."""
+    with _lock:
+        return _current_language
+
+
+def detect_language_from_env() -> str:
+    """Détecte la langue depuis LANG / LC_ALL / LC_MESSAGES."""
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        val = os.environ.get(var, "").lower()
+        if val.startswith("fr"):
+            return "fr"
+        if val.startswith("en"):
+            return "en"
+    return "en"
+
+
+def tr(key: str, **kwargs) -> str:
+    """Traduit une clé dans la langue courante.
+
+    Args:
+        key: la clé de traduction (ex: "tab_dashboard")
+        **kwargs: variables pour le formatage (ex: count=3, size="1.2 Go")
+
+    Returns:
+        La chaîne traduite. Si la clé n'existe pas, retourne la clé elle-même
+        (pour faciliter le débogage).
+    """
+    with _lock:
+        lang = _current_language
+    table = _TRANSLATIONS.get(lang, _TRANSLATIONS["en"])
+    template = table.get(key, _TRANSLATIONS["en"].get(key, key))
+    if kwargs:
+        try:
+            return template.format(**kwargs)
+        except (KeyError, IndexError):
+            return template
+    return template

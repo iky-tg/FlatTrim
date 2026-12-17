@@ -26,6 +26,7 @@ class Config:
     purge: Purge = field(default_factory=Purge)
     notifications: bool = True
     log_dir: str = ""
+    language: str = "auto"   # "auto" | "fr" | "en"
 
     def __post_init__(self):
         if not self.log_dir:
@@ -55,6 +56,7 @@ def _from_dict(d: dict | None) -> Config:
         purge=Purge(keep_dev_tools=bool(pg.get("keep_dev_tools", True))),
         notifications=bool(d.get("notifications", True)),
         log_dir=str(d.get("log_dir", "")) or Config().log_dir,
+        language=str(d.get("language", "auto")),
     )
 
 
