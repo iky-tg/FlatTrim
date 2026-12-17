@@ -82,7 +82,7 @@ class PinsPanel(Gtk.Box):
             runtimes = [r for r in all_runtimes if r.kind == "runtime"]
             GLib.idle_add(self._render, masked, runtimes)
         except Exception as e:  # noqa: BLE001
-            GLib.idle_add(self._log, f"Erreur : {e}")
+            GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
 
     def _render(self, masked: list[str], runtimes: list[flatpak.Ref]) -> bool:
         self._masked = masked
@@ -153,7 +153,7 @@ class PinsPanel(Gtk.Box):
             toggle.set_active(not want_pinned)
             toggle.handler_unblock_by_func(self._on_toggle_pin)
         except Exception as e:  # noqa: BLE001
-            self._log(f"Erreur : {e}")
+            self._log(tr("cfg_flash_error", error=str(e)))
             toggle.handler_block_by_func(self._on_toggle_pin)
             toggle.set_active(not want_pinned)
             toggle.handler_unblock_by_func(self._on_toggle_pin)
