@@ -310,3 +310,35 @@ def tr(key: str, **kwargs) -> str:
         except (KeyError, IndexError):
             return template
     return template
+
+
+# ---------------------------------------------------------------------------
+# Vérification CLI : `python3 -m flattrim.i18n`
+# ---------------------------------------------------------------------------
+
+def check_keys() -> int:
+    """Vérifie que les dictionnaires EN et FR ont les mêmes clés.
+
+    Retourne le nombre de clés manquantes (0 = tout est cohérent).
+    """
+    en = set(_TRANSLATIONS.get("en", {}).keys())
+    fr = set(_TRANSLATIONS.get("fr", {}).keys())
+    missing_fr = sorted(en - fr)
+    missing_en = sorted(fr - en)
+
+    if missing_fr:
+        print("Clés manquantes en FR :")
+        for k in missing_fr:
+            print(f"  - {k}")
+    if missing_en:
+        print("Clés manquantes en EN :")
+        for k in missing_en:
+            print(f"  - {k}")
+    if not missing_fr and not missing_en:
+        print(f"OK : {len(en)} clés, cohérence EN/FR vérifiée.")
+    return len(missing_fr) + len(missing_en)
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(0 if check_keys() == 0 else 1)
