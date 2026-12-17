@@ -39,6 +39,7 @@ FlatTrim est une application GTK3 légère qui vous aide à garder le contrôle 
 - **Automatisation** : génère un timer systemd user pour mettre à jour Flatpak à la fréquence de votre choix (quotidien, hebdomadaire, mensuel).
 - **Intégration système** : installe/désinstalle les lanceurs (menu des applications et bureau). Sur Linux Mint, peut désactiver la gestion des MAJ Flatpak dans le Gestionnaire de mises à jour.
 - **Configuration** : fichier YAML dans `~/.config/flattrim/flattrim.yaml`.
+- **Interface bilingue** : anglais / français, auto-détectée depuis la locale système (avec choix manuel dans Configuration).
 
 ## Prérequis
 
@@ -69,7 +70,7 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
 1. **Tableau de bord** : cliquez sur « Rafraîchir » pour scanner vos Flatpaks.
 2. **Mise à jour** : cliquez sur « Tout mettre à jour » et suivez la progression dans le journal.
 3. **Purge** : cochez les orphelins à supprimer, puis cliquez sur « Purger la sélection ». Vous pouvez d'abord vérifier le total affiché.
-4. **Configuration** : activez le timer systemd pour des mises à jour automatiques, installez les lanceurs, ajustez les préférences de purge.
+4. **Configuration** : activez le timer systemd pour des mises à jour automatiques, installez les lanceurs, ajustez les préférences de purge, changez la langue de l'interface (Auto / Français / English — redémarrage nécessaire).
 
 ## Structure du projet
 
