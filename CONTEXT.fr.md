@@ -62,6 +62,21 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 - **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
 - **Tests unitaires** pour `parse_size`, `find_orphans`, `_is_auth_cancelled`.
 
+## Ajouter une chaîne traduite
+
+Quand tu ajoutes une nouvelle chaîne d'interface, suis ces 3 étapes :
+
+1. Ajoute la clé dans `flattrim/i18n.py` dans `_TRANSLATIONS["en"]` :
+   `"ma_cle": "My new string",`
+2. Ajoute la même clé dans `_TRANSLATIONS["fr"]` :
+   `"ma_cle": "Ma nouvelle chaîne",`
+3. Utilise `tr("ma_cle")` dans le code UI (jamais de chaîne en dur).
+
+Si une clé manque dans une langue, `tr()` renvoie la clé elle-même (bug visible).
+Si une chaîne est en dur, elle s'affichera dans la langue dans laquelle elle a été écrite, quelle que soit la langue de l'utilisateur.
+
+**Vérification avant commit** : `python3 -m flattrim.i18n` (le module a un `__main__` qui liste les clés manquantes — à ajouter plus tard).
+
 ## Ce qui n'est pas encore fait (backlog)
 
 - Packaging `.deb` / AppImage

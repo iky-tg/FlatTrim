@@ -62,6 +62,21 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 - **Unit tests** for `parse_size`, `find_orphans`, `_is_auth_cancelled`.
 - **Full i18n** (English/French) with a language selector in Configuration.
 
+## Adding a new translated string
+
+When you add a new UI string, follow these 3 steps:
+
+1. Add the key in `flattrim/i18n.py` inside `_TRANSLATIONS["en"]`:
+   `"my_new_key": "My new string",`
+2. Add the same key in `_TRANSLATIONS["fr"]`:
+   `"my_new_key": "Ma nouvelle chaîne",`
+3. Use `tr("my_new_key")` in the UI code (never a hardcoded string).
+
+If a key is missing in one language, `tr()` returns the key itself (visible bug).
+If a string is hardcoded, it will appear in the language it was written in, regardless of the user's language.
+
+**Check before committing**: `python3 -m flattrim.i18n` (the module has a `__main__` that lists missing keys — to be added later).
+
 ## Not done yet (backlog)
 
 - `.deb` / AppImage packaging
