@@ -6,6 +6,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
+from flattrim.i18n import tr  # noqa: E402
+
 
 def make_log_view(min_height: int = 100):
     """Construit un cadre 'Journal' avec titre et boutons Copier/Vider
@@ -24,12 +26,12 @@ def make_log_view(min_height: int = 100):
     header.set_margin_end(6)
 
     title = Gtk.Label()
-    title.set_markup("<b>Journal</b>")
+    title.set_markup(f"<b>{tr('log_title')}</b>")
     title.set_xalign(0)
     header.pack_start(title, True, True, 0)
 
-    copy_btn = Gtk.Button(label="Copier")
-    clear_btn = Gtk.Button(label="Vider")
+    copy_btn = Gtk.Button(label=tr("log_copy"))
+    clear_btn = Gtk.Button(label=tr("log_clear"))
     header.pack_end(clear_btn, False, False, 0)
     header.pack_end(copy_btn, False, False, 0)
 
