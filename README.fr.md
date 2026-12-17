@@ -33,7 +33,7 @@ FlatTrim est une application GTK3 légère qui vous aide à garder le contrôle 
 
 ## Fonctionnalités
 
-- **Tableau de bord** : liste hiérarchique des applications et des runtimes, avec leur taille et version. Les runtimes orphelins sont surlignés en rouge.
+- **Tableau de bord** : liste hiérarchique des applications et des runtimes, avec leur taille et version. Les runtimes orphelins sont surlignés en rouge. Double-clic sur une ligne pour voir les détails `flatpak info`.
 - **Mise à jour** : bouton « Tout mettre à jour » avec log en temps réel.
 - **Purge sécurisée** : liste des orphelins avec cases à cocher. Vous choisissez ce qui est supprimé. La purge réelle utilise `flatpak uninstall --unused`, qui laisse Flatpak décider de ce qui est réellement inutilisé.
 - **Automatisation** : génère un timer systemd user pour mettre à jour Flatpak à la fréquence de votre choix (quotidien, hebdomadaire, mensuel).
