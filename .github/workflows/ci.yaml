@@ -31,6 +31,10 @@ jobs:
         run: |
           python3 -m compileall -q flattrim/ run.py
 
+      - name: Check i18n key consistency (EN/FR)
+        run: |
+          python3 -m flattrim.i18n
+
       - name: Smoke test imports
         run: |
           export DISPLAY=:99
