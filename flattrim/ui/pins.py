@@ -10,6 +10,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
 from flattrim.ui.widgets import make_log_view
+from flattrim.i18n import tr
 
 
 class PinsPanel(Gtk.Box):
@@ -27,9 +28,9 @@ class PinsPanel(Gtk.Box):
         # En-tête
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         title = Gtk.Label()
-        title.set_markup("<b>Protection des runtimes</b>")
+        title.set_markup(f"<b>{tr('pins_title')}</b>")
         title.set_xalign(0)
-        self.refresh_btn = Gtk.Button(label="⟳ Rafraîchir")
+        self.refresh_btn = Gtk.Button(label=tr("pins_refresh"))
         self.refresh_btn.connect("clicked", lambda _b: self.refresh_async())
         header.pack_start(title, True, True, 0)
         header.pack_end(self.refresh_btn, False, False, 0)
@@ -38,18 +39,14 @@ class PinsPanel(Gtk.Box):
         # Explication
         explanation = Gtk.Label()
         explanation.set_markup(
-            "<small><i>Un paquet protégé (🔒) ne sera jamais "
-            "proposé à la purge et ne recevra plus de mises à jour automatiques. "
-            "Utilisez ceci pour les paquets qui ne sont pas détectés comme "
-            "utilisés par FlatTrim mais qui sont nécessaires à des applications "
-            "installées hors Flatpak (par exemple via APT).</i></small>"
+            f"<small><i>{tr('pins_explanation')}</i></small>"
         )
         explanation.set_xalign(0)
         explanation.set_line_wrap(True)
         self.pack_start(explanation, False, False, 0)
 
         # Liste des runtimes avec bouton bascule
-        frame = Gtk.Frame(label="Runtimes installés")
+        frame = Gtk.Frame(label=tr("pins_frame_title"))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.set_margin_top(6)
         box.set_margin_bottom(6)
@@ -95,7 +92,7 @@ class PinsPanel(Gtk.Box):
 
         if not runtimes:
             row = Gtk.ListBoxRow()
-            lbl = Gtk.Label(label="Aucun runtime installé.")
+            lbl = Gtk.Label(label=tr("pins_no_runtimes"))
             row.add(lbl)
             self.listbox.add(row)
         else:
@@ -131,26 +128,26 @@ class PinsPanel(Gtk.Box):
 
     def _update_toggle_label(self, toggle: Gtk.ToggleButton, is_pinned: bool) -> None:
         if is_pinned:
-            toggle.set_label("🔒 Épinglé")
-            toggle.set_tooltip_text("Cliquer pour désépingler")
+            toggle.set_label(tr("pins_btn_pinned"))
+            toggle.set_tooltip_text(tr("pins_tooltip_unpin"))
         else:
-            toggle.set_label("📌 Épingler")
-            toggle.set_tooltip_text("Cliquer pour épingler (protéger)")
+            toggle.set_label(tr("pins_btn_pin"))
+            toggle.set_tooltip_text(tr("pins_tooltip_pin"))
 
     def _on_toggle_pin(self, toggle: Gtk.ToggleButton, ref: str, _t: Gtk.ToggleButton) -> None:
         want_pinned = toggle.get_active()
         try:
             if want_pinned:
                 flatpak.mask(ref)
-                self._log(f"🔒 Protégé : {ref}")
+                self._log(tr("pins_log_pinned", ref=ref))
             else:
                 flatpak.unmask(ref)
-                self._log(f"🔓 Protection retirée : {ref}")
+                self._log(tr("pins_log_unpinned", ref=ref))
             self._update_toggle_label(toggle, want_pinned)
             self.refresh_async()
         except flatpak.AuthCancelled:
             # L'utilisateur a annulé : on remet le bouton dans son état initial
-            self._log("Annulation.")
+            self._log(tr("pins_log_cancel"))
             # Désactiver le signal pour éviter la boucle
             toggle.handler_block_by_func(self._on_toggle_pin)
             toggle.set_active(not want_pinned)
