@@ -67,6 +67,7 @@ Each tab is a subclass of `Gtk.Box`:
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak mask` |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, launchers, mintupdate, purge |
 | `ui/widgets.py` | `make_log_view()` | Shared log view with Copy/Clear buttons |
+| `ui/dashboard.py` (method) | `_on_row_activated` | Double-click → `flatpak info` details dialog |
 
 **Threading**: long operations (`flatpak list`, `update`, `uninstall`) run in a `threading.Thread` and push results back to GTK via `GLib.idle_add`. This avoids freezing the UI.
 
@@ -113,6 +114,8 @@ A SDK (`org.*.Sdk`) is a development tool, never referenced by an app. Without t
 ## Tests
 
 The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python module imports without error on Ubuntu 24.04 with the system Python. It is not exhaustive, but it ensures that the code compiles and that dependencies are correctly declared.
+
+It also runs `python3 -m flattrim.i18n` to verify that the EN and FR translation dictionaries have the same set of keys.
 
 **Unit tests to add** (backlog):
 - `parse_size()` with different locales and units.
