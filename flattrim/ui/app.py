@@ -7,6 +7,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk  # noqa: E402
 
 from flattrim.ui.dashboard import Dashboard  # noqa: E402
+from flattrim.i18n import tr  # noqa: E402
 from flattrim.ui.purge import PurgePanel  # noqa: E402
 from flattrim.ui.pins import PinsPanel  # noqa: E402
 from flattrim.ui.update import UpdatePanel  # noqa: E402
@@ -61,13 +62,13 @@ class FlatTrimApp(Gtk.Application):
 
         # Onglet 1 : Tableau de bord
         self.dashboard = Dashboard()
-        notebook.append_page(self.dashboard, Gtk.Label(label="Tableau de bord"))
+        notebook.append_page(self.dashboard, Gtk.Label(label=tr("tab_dashboard")))
 
         # Onglet 2 : Mise à jour — label + badge rond
         tab_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         tab_box.set_halign(Gtk.Align.CENTER)
         tab_box.set_valign(Gtk.Align.CENTER)
-        self._update_tab_title = Gtk.Label(label="Mise à jour")
+        self._update_tab_title = Gtk.Label(label=tr("tab_update"))
         self._update_tab_title.show()
         tab_box.pack_start(self._update_tab_title, False, False, 0)
 
@@ -87,13 +88,13 @@ class FlatTrimApp(Gtk.Application):
 
         # Onglets 3-5
         self.purge = PurgePanel()
-        notebook.append_page(self.purge, Gtk.Label(label="Purge"))
+        notebook.append_page(self.purge, Gtk.Label(label=tr("tab_purge")))
 
         self.pins = PinsPanel()
-        notebook.append_page(self.pins, Gtk.Label(label="Protection"))
+        notebook.append_page(self.pins, Gtk.Label(label=tr("tab_pins")))
 
         self.config_panel = ConfigPanel()
-        notebook.append_page(self.config_panel, Gtk.Label(label="Configuration"))
+        notebook.append_page(self.config_panel, Gtk.Label(label=tr("tab_config")))
 
         notebook.connect("switch-page", self._on_tab_switched)
         self._notebook = notebook
