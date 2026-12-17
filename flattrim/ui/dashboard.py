@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import gi
+import subprocess
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib  # noqa: E402
@@ -32,8 +33,9 @@ class Dashboard(Gtk.Box):
         self.pack_start(header, False, False, 0)
 
         # TreeStore : name, version, arch, size, fg_color, fg_set
-        self.store = Gtk.TreeStore(str, str, str, str, str, bool)
+        self.store = Gtk.TreeStore(str, str, str, str, str, bool, str)  # + ref
         self.view = Gtk.TreeView(model=self.store)
+        self.view.connect("row-activated", self._on_row_activated)
 
         # Colonne "Nom" simple, sans couleur conditionnelle
         renderer_name = Gtk.CellRendererText()
@@ -82,7 +84,7 @@ class Dashboard(Gtk.Box):
             self.store.set(
                 it,
                 0, name, 1, rt.branch, 2, rt.arch, 3, flatpak.human_size(rt.size),
-                4, fg, 5, fg_set,
+                4, fg, 5, fg_set, 6, rt.ref,
             )
 
         # Section apps
@@ -93,8 +95,60 @@ class Dashboard(Gtk.Box):
             self.store.set(
                 it,
                 0, app.id, 1, app.branch, 2, app.arch, 3, flatpak.human_size(app.size),
-                4, "", 5, False,
+                4, "", 5, False, 6, app.ref,
             )
 
         self.view.expand_all()
         return False  # ne pas re-appeler idle_add
+
+
+    def _on_row_activated(self, tree_view, path, column):
+        """Ouvre une fenêtre de détails pour la ligne double-cliquée."""
+        model = tree_view.get_model()
+        iter_ = model.get_iter(path)
+        ref = model.get_value(iter_, 6)
+        if not ref:
+            return
+
+        dialog = Gtk.Dialog(
+            title=tr("dash_details_title"),
+            transient_for=self.get_toplevel(),
+            modal=True,
+        )
+        dialog.set_default_size(700, 450)
+        dialog.add_button("OK", Gtk.ResponseType.CLOSE)
+
+        content = dialog.get_content_area()
+        content.set_margin_top(10)
+        content.set_margin_bottom(10)
+        content.set_margin_start(10)
+        content.set_margin_end(10)
+        content.set_spacing(8)
+
+        ref_label = Gtk.Label()
+        ref_label.set_markup(f"<b>{GLib.markup_escape_text(ref)}</b>")
+        ref_label.set_xalign(0)
+        content.pack_start(ref_label, False, False, 0)
+
+        try:
+            proc = subprocess.run(
+                ["flatpak", "info", ref],
+                capture_output=True, text=True,
+                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+            )
+            info_text = proc.stdout or proc.stderr or ""
+        except Exception as e:  # noqa: BLE001
+            info_text = f"Error: {e}"
+
+        info_view = Gtk.TextView()
+        info_view.set_editable(False)
+        info_view.set_monospace(True)
+        info_view.get_buffer().set_text(info_text)
+        info_scrolled = Gtk.ScrolledWindow()
+        info_scrolled.set_min_content_height(350)
+        info_scrolled.add(info_view)
+        content.pack_start(info_scrolled, True, True, 0)
+
+        dialog.show_all()
+        dialog.run()
+        dialog.destroy()
