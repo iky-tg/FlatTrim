@@ -28,6 +28,7 @@ Le cœur du projet. Gère toutes les interactions avec `flatpak` via `subprocess
 - `list_protection(runtimes)` — « full » (masqué), « purge » (épinglé seulement, ce que flatpak fait d'office pour un runtime installé explicitement) ou rien.
 - `list_usage(runtimes)` — applications qui utilisent chaque runtime : leur runtime, leurs extensions, et les extensions de ceux-ci. Les runtimes Nvidia qui ne correspondent pas au pilote chargé sont ignorés.
 - `list_updates()` — mises à jour disponibles, et l'erreur si la vérification a échoué.
+- `list_removals()` — applications et runtimes supprimés récemment par n'importe quel outil, d'après `flatpak history`.
 
 **Détection des orphelins** :
 
@@ -45,6 +46,8 @@ Dataclasses `Config`, `AutoUpdate`, `Purge` sérialisées en YAML dans `~/.confi
 ### `distro.py`
 
 Détection via `/etc/os-release`. Intégration Mint : lecture/écriture de `com.linuxmint.updates show-flatpak-updates` et `auto-update-flatpaks` via `gsettings`.
+
+`session_purges_unused()` détecte que mintupdate lance `flatpak uninstall --unused -y` à chaque ouverture de session (dans `/usr/bin/mintupdate-launcher`). Un orphelin peut donc disparaître sans FlatTrim.
 
 ### `launcher.py`
 

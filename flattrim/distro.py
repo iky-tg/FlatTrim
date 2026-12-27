@@ -65,6 +65,22 @@ def _gsettings_set(key: str, value: bool) -> bool:
         return False
 
 
+_MINT_LAUNCHER = Path("/usr/bin/mintupdate-launcher")
+
+
+def session_purges_unused() -> bool:
+    """Vrai si mintupdate supprime lui-même les runtimes inutilisés à chaque
+    ouverture de session (`flatpak uninstall --unused -y` dans son lanceur,
+    sans réglage pour l'éviter)."""
+    try:
+        text = _MINT_LAUNCHER.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+    code = "\n".join(line for line in text.splitlines()
+                     if not line.lstrip().startswith("#"))
+    return "flatpak" in code and "--unused" in code
+
+
 def mint_flatpak_updates_enabled() -> bool | None:
     """Vrai si mintupdate affiche les MAJ flatpak.
     None si non-Mint ou clé indisponible."""

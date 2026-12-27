@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from datetime import datetime
 from unittest import mock
 
 import gi
@@ -161,6 +162,17 @@ class PanelTests(unittest.TestCase):
         rows = [(row[4], row[5]) for row in panel.store[0].iterchildren()]
         self.assertEqual(rows, [(None, False), (dashboard._ORPHAN_COLOR, True)])
 
+    def test_removals_are_listed(self):
+        panel = purge.PurgePanel()
+        panel._show_removals([(datetime(2026, 12, 27, 6, 24, 19), "a.b.Platform/x86_64/25.08")])
+        self.assertEqual(panel.removals_label.get_text(),
+                         "2026-12-27 06:24   a.b.Platform/x86_64/25.08")
+        self.assertIn("(1)", panel.removals_expander.get_label())
+        panel._show_removals([])
+        self.assertEqual(panel.removals_label.get_text(), i18n.tr("purge_removals_none"))
+        panel._show_removals(None)
+        self.assertEqual(panel.removals_label.get_text(), i18n.tr("purge_removals_unavailable"))
+
     def test_purge_panel_is_translated(self):
         def texts(widget):
             if isinstance(widget, Gtk.Label):
@@ -174,7 +186,7 @@ class PanelTests(unittest.TestCase):
             i18n.set_language(lang)
             panel = purge.PurgePanel()
             panel._render(flatpak.Usage())
-            shown[lang] = set(texts(panel))
+            shown[lang] = set(texts(panel)) - {""}
             for key in ("purge_title", "purge_explanation", "purge_no_orphans",
                         "purge_select_all", "purge_select_none", "purge_button"):
                 self.assertIn(i18n.tr(key), shown[lang])

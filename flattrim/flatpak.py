@@ -5,6 +5,7 @@ import fnmatch
 import re
 import subprocess
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 
 from flattrim.i18n import tr
 
@@ -434,3 +435,44 @@ def list_updates() -> tuple[list[tuple[str, str, str]], str]:
         for ref, version in remote.items()
     ]
     return updates, error
+
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _parse_history_time(text: str, now: datetime) -> datetime | None:
+    """Convertit 'Dec 27 06:24:19'. L'année absente est déduite : la date la
+    plus récente qui n'est pas dans le futur."""
+    try:
+        month, day, clock = text.split()
+        hour, minute, second = (int(x) for x in clock.split(":"))
+        month_number = _MONTHS.index(month) + 1
+    except ValueError:
+        return None
+    for year in (now.year, now.year - 1):
+        try:
+            when = datetime(year, month_number, int(day), hour, minute, second)
+        except ValueError:  # 29 février d'une année non bissextile
+            continue
+        if when <= now + timedelta(days=1):
+            return when
+    return None
+
+
+def list_removals(days: int = 30, now: datetime | None = None) -> list[tuple[datetime, str]]:
+    """Apps et runtimes supprimés récemment, par n'importe quel outil :
+    [(date, ID/arch/branche)], du plus récent au plus ancien."""
+    now = now or datetime.now()
+    since = (now - timedelta(days=days)).strftime("%Y-%m-%d")
+    out = _run("history", f"--since={since}", "--columns=time,change,ref")
+    removals = []
+    for line in out.splitlines():
+        cells = [c.strip() for c in line.split("\t")]
+        if len(cells) < 3 or cells[1] != "uninstall" or not cells[2]:
+            continue
+        when = _parse_history_time(cells[0], now)
+        if when is not None:
+            removals.append(
+                (when, cells[2].removeprefix("runtime/").removeprefix("app/")))
+    return sorted(removals, key=lambda r: r[0], reverse=True)
