@@ -60,12 +60,13 @@ Each tab is a subclass of `Gtk.Box`:
 
 | File | Class | Role |
 |---|---|---|
-| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Main window, 5-tab Notebook |
+| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Main window, 6-tab Notebook |
 | `ui/dashboard.py` | `Dashboard(Gtk.Box)` | Hierarchical TreeView of apps/runtimes |
 | `ui/update.py` | `UpdatePanel(Gtk.Box)` | Update list with checkboxes + real-time log |
 | `ui/purge.py` | `PurgePanel(Gtk.Box)` | Orphan list with checkboxes |
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak pin` and `flatpak mask` |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, launchers, mintupdate, purge |
+| `ui/help.py` | `HelpPanel(Gtk.Box)` | Static help text, one section per tab |
 | `ui/widgets.py` | `make_log_view()` | Shared log view with Copy/Clear buttons |
 | `ui/dashboard.py` (method) | `_on_row_activated` | Double-click → `flatpak info` details dialog |
 

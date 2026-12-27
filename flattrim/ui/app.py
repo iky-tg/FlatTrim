@@ -1,4 +1,4 @@
-"""Fenêtre principale de FlatTrim : Notebook avec 5 onglets."""
+"""Fenêtre principale de FlatTrim : Notebook avec 6 onglets."""
 from __future__ import annotations
 
 import gi
@@ -12,6 +12,7 @@ from flattrim.ui.purge import PurgePanel  # noqa: E402
 from flattrim.ui.pins import PinsPanel  # noqa: E402
 from flattrim.ui.update import UpdatePanel  # noqa: E402
 from flattrim.ui.config_panel import ConfigPanel  # noqa: E402
+from flattrim.ui.help import HelpPanel  # noqa: E402
 
 
 _TAB_BADGE_CSS = b"""
@@ -86,7 +87,7 @@ class FlatTrimApp(Gtk.Application):
         self.update_panel = UpdatePanel(on_count_changed=self._on_update_count_changed)
         notebook.append_page(self.update_panel, tab_box)
 
-        # Onglets 3-5
+        # Onglets 3-6
         self.purge = PurgePanel()
         notebook.append_page(self.purge, Gtk.Label(label=tr("tab_purge")))
 
@@ -95,6 +96,8 @@ class FlatTrimApp(Gtk.Application):
 
         self.config_panel = ConfigPanel(on_purge_pref_changed=self._on_purge_pref_changed)
         notebook.append_page(self.config_panel, Gtk.Label(label=tr("tab_config")))
+
+        notebook.append_page(HelpPanel(), Gtk.Label(label=tr("tab_help")))
 
         notebook.connect("switch-page", self._on_tab_switched)
         self._notebook = notebook
