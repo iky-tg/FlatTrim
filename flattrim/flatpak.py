@@ -460,19 +460,25 @@ def _parse_history_time(text: str, now: datetime) -> datetime | None:
     return None
 
 
-def list_removals(days: int = 30, now: datetime | None = None) -> list[tuple[datetime, str]]:
+def list_removals(
+    days: int = 30, now: datetime | None = None
+) -> tuple[list[tuple[datetime, str]], datetime | None]:
     """Apps et runtimes supprimés récemment, par n'importe quel outil :
-    [(date, ID/arch/branche)], du plus récent au plus ancien."""
+    ([(date, ID/arch/branche)] du plus récent au plus ancien, date de la plus
+    ancienne opération connue). Cette date dit jusqu'où remonte l'historique :
+    il vient du journal système, souvent plus court que `days`."""
     now = now or datetime.now()
     since = (now - timedelta(days=days)).strftime("%Y-%m-%d")
     out = _run("history", f"--since={since}", "--columns=time,change,ref")
     removals = []
+    oldest = None
     for line in out.splitlines():
         cells = [c.strip() for c in line.split("\t")]
-        if len(cells) < 3 or cells[1] != "uninstall" or not cells[2]:
-            continue
         when = _parse_history_time(cells[0], now)
-        if when is not None:
+        if when is None:
+            continue
+        oldest = min(oldest or when, when)
+        if len(cells) > 2 and cells[1] == "uninstall" and cells[2]:
             removals.append(
                 (when, cells[2].removeprefix("runtime/").removeprefix("app/")))
-    return sorted(removals, key=lambda r: r[0], reverse=True)
+    return sorted(removals, key=lambda r: r[0], reverse=True), oldest

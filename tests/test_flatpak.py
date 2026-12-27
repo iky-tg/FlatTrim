@@ -172,11 +172,16 @@ class RemovalTests(unittest.TestCase):
     def test_only_removals_newest_first_across_new_year(self):
         fake = FakeFlatpak(history=(0, self.HISTORY, ""))
         with fake.patch():
-            removals = flatpak.list_removals(now=datetime(2027, 1, 3, 12))
+            removals, oldest = flatpak.list_removals(now=datetime(2027, 1, 3, 12))
         self.assertEqual(removals, [
             (datetime(2027, 1, 3, 6, 24, 19), "a.b.Platform/x86_64/25.08"),
             (datetime(2026, 12, 30, 8), "a.b.App/x86_64/stable")])
+        self.assertEqual(oldest, datetime(2026, 12, 30, 8))
         self.assertIn("--since=2026-12-04", fake.calls[0])
+
+    def test_empty_history(self):
+        with FakeFlatpak().patch():
+            self.assertEqual(flatpak.list_removals(), ([], None))
 
     def test_unknown_date_is_ignored(self):
         self.assertIsNone(flatpak._parse_history_time("27 déc. 06:24", datetime(2027, 1, 3)))

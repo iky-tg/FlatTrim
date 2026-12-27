@@ -168,6 +168,8 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(panel.removals_label.get_text(),
                          "2026-12-27 06:24   a.b.Platform/x86_64/25.08")
         self.assertIn("(1)", panel.removals_expander.get_label())
+        panel._show_removals([], datetime(2026, 12, 20, 13, 16))
+        self.assertIn("starts on 2026-12-20 13:16", panel.removals_label.get_text())
         panel._show_removals([])
         self.assertEqual(panel.removals_label.get_text(), i18n.tr("purge_removals_none"))
         panel._show_removals(None)

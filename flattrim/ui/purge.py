@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import subprocess
 import threading
+from datetime import datetime
 
 import gi
 
@@ -105,12 +106,12 @@ class PurgePanel(Gtk.Box):
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
             GLib.idle_add(self.refresh_btn.set_sensitive, True)
         try:
-            removals = flatpak.list_removals()
+            removals, oldest = flatpak.list_removals()
         except Exception:  # noqa: BLE001
-            removals = None  # journal système illisible ou absent
-        GLib.idle_add(self._show_removals, removals)
+            removals, oldest = None, None  # journal système illisible ou absent
+        GLib.idle_add(self._show_removals, removals, oldest)
 
-    def _show_removals(self, removals: list | None) -> bool:
+    def _show_removals(self, removals: list | None, oldest: datetime | None = None) -> bool:
         if removals is None:
             title, text = tr("purge_removals_title"), tr("purge_removals_unavailable")
         else:
@@ -118,6 +119,9 @@ class PurgePanel(Gtk.Box):
             text = "\n".join(
                 f"{when.strftime(tr('purge_removals_date'))}   {ref}"
                 for when, ref in removals) or tr("purge_removals_none")
+            if oldest is not None:
+                text += "\n\n" + tr("purge_removals_since",
+                                    date=oldest.strftime(tr("purge_removals_date")))
         self.removals_expander.set_label(title)
         self.removals_label.set_text(text)
         return False
