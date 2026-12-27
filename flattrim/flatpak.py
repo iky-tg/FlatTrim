@@ -284,6 +284,83 @@ def list_protection(runtimes: list[Ref]) -> dict[tuple[str, str], str]:
     return result
 
 
+def _list_extensions(ref: str, installation: str) -> list[str]:
+    """Extensions installées d'une app ou d'un runtime (ID/arch/branche)."""
+    out = _run("info", _installation_flag(installation), "--show-extensions", ref)
+    return [line.split(":", 1)[1].strip().removeprefix("runtime/")
+            for line in out.splitlines() if line.strip().startswith("Extension:")]
+
+
+_NVIDIA_GL_RE = re.compile(r"\.GL(?:32)?\.(nvidia-.+)$")
+
+
+def is_inactive_nvidia(r: Ref, gl_drivers: set[str]) -> bool:
+    """Vrai pour le runtime d'un pilote Nvidia autre que celui chargé.
+
+    Sans pilote Nvidia chargé, on ne conclut pas : la carte peut être
+    simplement désactivée (portables hybrides)."""
+    m = _NVIDIA_GL_RE.search(r.id)
+    loaded = {d for d in gl_drivers if d.startswith("nvidia-")}
+    return bool(m and loaded and m.group(1) not in loaded)
+
+
+def list_gl_drivers() -> set[str]:
+    """Pilotes graphiques actifs selon flatpak. Vide si inconnus."""
+    try:
+        return set(_run("--gl-drivers").split())
+    except (AuthCancelled, RuntimeError):
+        return set()
+
+
+def is_dev_tool(r: Ref) -> bool:
+    """Vrai pour un SDK ou une extension de SDK (sert à compiler)."""
+    return "Sdk" in r.id.split(".")
+
+
+def list_usage(runtimes: list[Ref]) -> dict[str, list[str]]:
+    """Applications qui utilisent chaque runtime : {ref: [noms triés]}.
+
+    Une app utilise son runtime, ses extensions, et les extensions de ceux-ci.
+    Un ancien pilote Nvidia est déclaré comme extension mais ne sert plus : il
+    est ignoré. Une ref présente dans deux installations a la même réponse
+    pour les deux."""
+    copies: dict[str, list[Ref]] = {}
+    drivers = list_gl_drivers()
+    for r in runtimes:
+        if not is_inactive_nvidia(r, drivers):
+            copies.setdefault(r.ref, []).append(r)
+
+    extensions: dict[str, set[str]] = {}
+
+    def extensions_of(ref: str) -> set[str]:
+        if ref not in extensions:
+            extensions[ref] = {
+                ext for r in copies[ref]
+                for ext in _list_extensions(ref, r.installation)
+            }
+        return extensions[ref]
+
+    usage: dict[str, set[str]] = {r.ref: set() for r in runtimes}
+    out = _run("list", "--app", "--columns=ref,runtime,installation,name")
+    for line in out.splitlines():
+        cells = [c.strip() for c in line.split("\t")]
+        if len(cells) < 3 or "/" not in cells[0]:
+            continue
+        app_ref, runtime, installation = cells[:3]
+        name = (cells[3] if len(cells) > 3 else "") or _split_ref(app_ref)[0]
+        todo = [runtime.removeprefix("runtime/"),
+                *_list_extensions(app_ref, installation)]
+        seen: set[str] = set()
+        while todo:
+            ref = todo.pop()
+            if ref in seen or ref not in copies:
+                continue
+            seen.add(ref)
+            usage[ref].add(name)
+            todo.extend(extensions_of(ref))
+    return {ref: sorted(names, key=str.casefold) for ref, names in usage.items()}
+
+
 def find_orphans(keep_dev_tools: bool = True) -> Usage:
     """Liste les refs installées et les orphelins proposés à la purge.
 

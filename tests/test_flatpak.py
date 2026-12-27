@@ -117,6 +117,50 @@ class ProtectionTests(unittest.TestCase):
             self.assertIs(flatpak.is_masked("a.b.C/x86_64/1", [pattern]), expected, pattern)
 
 
+class UsageTests(unittest.TestCase):
+    APPS = ("a.b.Krita/x86_64/stable\tp.Platform/x86_64/1\tsystem\tKrita\n"
+            "a.b.Brave/x86_64/stable\tp.Platform/x86_64/1\tuser\tBrave\n")
+    EXTENSIONS = {
+        "a.b.Krita/x86_64/stable": ["p.Plugin"],
+        "a.b.Brave/x86_64/stable": [],
+        "p.Platform/x86_64/1": ["p.GL.nvidia-2-0", "p.GL.nvidia-1-0"],
+        "p.Plugin/x86_64/1": ["p.Nested"],
+    }
+
+    def answer(self, *args):
+        if args[0] == "--gl-drivers":
+            return "nvidia-2-0\ndefault\nhost\n"
+        if args[0] == "list":
+            return self.APPS
+        self.assertEqual(args[0], "info")
+        return "".join(f"\nExtension: runtime/{e}/x86_64/1\n       ID: {e}\n"
+                       for e in self.EXTENSIONS.get(args[-1], []))
+
+    def test_usage(self):
+        names = ("p.Platform", "p.Plugin", "p.Nested", "p.GL.nvidia-2-0",
+                 "p.GL.nvidia-1-0", "p.Unused")
+        with mock.patch.object(flatpak, "_run", side_effect=self.answer):
+            usage = flatpak.list_usage([ref(n) for n in names])
+        self.assertEqual({k.split("/")[0]: v for k, v in usage.items()}, {
+            "p.Platform": ["Brave", "Krita"],
+            "p.Plugin": ["Krita"],
+            "p.Nested": ["Krita"],
+            "p.GL.nvidia-2-0": ["Brave", "Krita"],
+            "p.GL.nvidia-1-0": [],
+            "p.Unused": [],
+        })
+
+    def test_nvidia_is_kept_when_driver_is_unknown(self):
+        self.assertFalse(flatpak.is_inactive_nvidia(ref("p.GL32.nvidia-1-0"), set()))
+        self.assertFalse(flatpak.is_inactive_nvidia(ref("p.GL32.nvidia-1-0"), {"default"}))
+        self.assertTrue(flatpak.is_inactive_nvidia(ref("p.GL32.nvidia-1-0"), {"nvidia-2-0"}))
+
+    def test_dev_tools(self):
+        self.assertTrue(flatpak.is_dev_tool(ref("org.gnome.Sdk")))
+        self.assertTrue(flatpak.is_dev_tool(ref("org.gnome.Sdk.Locale")))
+        self.assertFalse(flatpak.is_dev_tool(ref("org.gnome.Platform")))
+
+
 class UpdateTests(unittest.TestCase):
     def test_update_without_version_is_listed(self):
         fake = FakeFlatpak(

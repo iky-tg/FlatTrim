@@ -70,6 +70,29 @@ class PanelTests(unittest.TestCase):
         labels = [w.get_text() for w in hbox.get_children() if isinstance(w, Gtk.Label)]
         self.assertIn(i18n.tr("pins_purge_only"), labels)
 
+    def test_usage_is_shown_and_unused_pins_are_reported(self):
+        states = {"a.Used": "purge", "a.Idle": "purge", "a.Chosen": "full",
+                  "a.Sdk": "purge", "a.Free": ""}
+        rts = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1024, "runtime")
+               for n in states]
+        panel = pins.PinsPanel()
+        panel._render({(r.ref, r.installation): states[r.id] for r in rts}, rts)
+        usage = {r.ref: [] for r in rts}
+        usage["a.Used/x86_64/1"] = ["A", "B", "C", "D & <E>"]
+        panel._show_usage(usage)
+        texts = {r.id: lbl.get_text() for r, _state, lbl in panel._usage_rows}
+        self.assertEqual(texts, {
+            "a.Used": "Used by: A, B, C and 1 more",
+            "a.Idle": i18n.tr("pins_seems_unused"),
+            "a.Chosen": i18n.tr("pins_no_app"),
+            "a.Sdk": i18n.tr("pins_dev_tool"),
+            "a.Free": i18n.tr("pins_no_app"),
+        })
+        self.assertTrue(panel.unused_label.get_visible())
+        self.assertIn("1 pinned", panel.unused_label.get_text())
+        panel._show_usage(None)
+        self.assertFalse(panel.unused_label.get_visible())
+
     def test_purge_panel_is_translated(self):
         def texts(widget):
             if isinstance(widget, Gtk.Label):

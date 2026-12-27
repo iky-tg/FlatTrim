@@ -6,7 +6,7 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
 from flattrim.ui.widgets import make_log_view
@@ -42,6 +42,16 @@ class PinsPanel(Gtk.Box):
         explanation.set_xalign(0)
         explanation.set_line_wrap(True)
         self.pack_start(explanation, False, False, 0)
+
+        # Résumé des runtimes épinglés qui semblent inutilisés (masqué sinon)
+        self.unused_label = Gtk.Label()
+        self.unused_label.set_xalign(0)
+        self.unused_label.set_line_wrap(True)
+        self.unused_label.set_no_show_all(True)
+        self.pack_start(self.unused_label, False, False, 0)
+
+        # (runtime, protection, étiquette « Utilisé par ») de chaque ligne
+        self._usage_rows: list[tuple[flatpak.Ref, str, Gtk.Label]] = []
 
         # Liste des runtimes avec bouton bascule
         frame = Gtk.Frame(label=tr("pins_frame_title"))
@@ -81,10 +91,53 @@ class PinsPanel(Gtk.Box):
             GLib.idle_add(self._render, protection, runtimes)
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
+            GLib.idle_add(self.refresh_btn.set_sensitive, True)
+            return
+        # Plus lent (flatpak est interrogé pour chaque application et chaque
+        # runtime utilisé) : complète la liste déjà affichée.
+        try:
+            usage = flatpak.list_usage(runtimes)
+        except Exception as e:  # noqa: BLE001
+            GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
+            usage = None
+        GLib.idle_add(self._show_usage, usage)
+
+    def _show_usage(self, usage: dict[str, list[str]] | None) -> bool:
+        """Complète chaque ligne avec les applications qui utilisent le runtime.
+        `usage` vaut None si la recherche a échoué."""
+        unused: list[flatpak.Ref] = []
+        for rt, state, lbl in self._usage_rows:
+            if usage is None or rt.ref not in usage:
+                lbl.set_text("")
+                continue
+            apps = usage[rt.ref]
+            if apps:
+                text = ", ".join(apps[:3])
+                if len(apps) > 3:
+                    text = tr("pins_used_by_more", apps=text, count=len(apps) - 3)
+                    lbl.set_tooltip_text("\n".join(apps))
+                lbl.set_text(tr("pins_used_by", apps=text))
+            elif flatpak.is_dev_tool(rt):
+                lbl.set_text(tr("pins_dev_tool"))
+            elif state == "purge":
+                # Épinglé, mais pas par FlatTrim (qui masque aussi) : sans doute
+                # d'office par flatpak, donc à signaler.
+                unused.append(rt)
+                lbl.set_markup(
+                    f"<b>{GLib.markup_escape_text(tr('pins_seems_unused'))}</b>")
+            else:
+                lbl.set_text(tr("pins_no_app"))
+        if unused:
+            size = flatpak.human_size(sum(rt.size for rt in unused))
+            self.unused_label.set_text(
+                tr("pins_unused_summary", count=len(unused), size=size))
+        self.unused_label.set_visible(bool(unused))
+        return False
 
     def _render(self, protection: dict[tuple[str, str], str], runtimes: list[flatpak.Ref]) -> bool:
         for child in self.listbox.get_children():
             self.listbox.remove(child)
+        self._usage_rows.clear()
 
         if not runtimes:
             row = Gtk.ListBoxRow()
@@ -114,7 +167,17 @@ class PinsPanel(Gtk.Box):
                 size_lbl.set_xalign(1)
 
                 hbox.pack_start(toggle, False, False, 0)
-                hbox.pack_start(lbl, True, True, 0)
+                usage_lbl = Gtk.Label(label=tr("pins_usage_searching"))
+                usage_lbl.set_xalign(0)
+                usage_lbl.set_ellipsize(Pango.EllipsizeMode.END)
+                usage_lbl.get_style_context().add_class("dim-label")
+                self._usage_rows.append((rt, state, usage_lbl))
+
+                names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                names.pack_start(lbl, False, False, 0)
+                names.pack_start(usage_lbl, False, False, 0)
+
+                hbox.pack_start(names, True, True, 0)
                 hbox.pack_end(size_lbl, False, False, 0)
                 if state == "purge":
                     note = Gtk.Label()

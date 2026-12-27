@@ -25,6 +25,7 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 - `uninstall_commands(refs)` — commands that remove exactly those refs.
 - `protect(ref)` / `unprotect(ref)` — `flatpak pin` (purge) + `flatpak mask` (updates).
 - `list_protection(runtimes)` — "full" (masked), "purge" (pinned only, which flatpak does itself for explicitly installed runtimes) or none.
+- `list_usage(runtimes)` — apps that use each runtime: their runtime, their extensions, and the extensions of those. Nvidia runtimes that do not match the loaded driver are ignored.
 - `list_updates()` — available updates, and the error if the check failed.
 
 **Orphan detection**:
