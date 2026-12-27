@@ -27,6 +27,7 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 - `list_protection(runtimes)` — "full" (masked), "purge" (pinned only, which flatpak does itself for explicitly installed runtimes) or none.
 - `list_usage(runtimes)` — apps that use each runtime: their runtime, their extensions, and the extensions of those. Nvidia runtimes that do not match the loaded driver are ignored.
 - `list_updates()` — available updates, and the error if the check failed.
+- `list_removals()` — apps and runtimes removed recently by any tool, from `flatpak history`.
 
 **Orphan detection**:
 
@@ -42,6 +43,8 @@ Dataclasses `Config`, `AutoUpdate`, `Purge` serialized to YAML in `~/.config/fla
 ### `distro.py`
 
 Detection via `/etc/os-release`. Mint integration: read/write `com.linuxmint.updates show-flatpak-updates` and `auto-update-flatpaks` via `gsettings`.
+
+`mint_purge_schedule()` detects when mintupdate runs `flatpak uninstall --unused -y`: at each login (`"login"`, in `/usr/bin/mintupdate-launcher`), or every day since mintupdate 7.1.6 (`"daily"`, in `session_automatic_upgrades.py`). `mint_purge_active()` also reads the settings: the daily purge only runs if Flatpaks or Cinnamon spices are updated automatically. Orphans can therefore disappear without FlatTrim.
 
 ### `launcher.py`
 

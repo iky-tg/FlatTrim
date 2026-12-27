@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import subprocess
 import threading
+from datetime import datetime
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import config, flatpak  # noqa: E402
+from flattrim import config, distro, flatpak  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 from flattrim.ui.widgets import make_log_view
 
@@ -67,6 +68,26 @@ class PurgePanel(Gtk.Box):
         footer.pack_end(self.select_all_btn, False, False, 0)
         self.pack_start(footer, False, False, 0)
 
+        # Suppressions récentes, repliées par défaut
+        self.removals_expander = Gtk.Expander(label=tr("purge_removals_title"))
+        removals_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        removals_box.set_margin_top(6)
+        self.removals_hint = Gtk.Label()
+        self.removals_hint.set_xalign(0)
+        self.removals_hint.set_line_wrap(True)
+        self._update_removals_hint()
+        removals_box.pack_start(self.removals_hint, False, False, 0)
+        self.removals_label = Gtk.Label()
+        self.removals_label.set_xalign(0)
+        self.removals_label.set_yalign(0)
+        self.removals_label.set_selectable(True)
+        removals_scrolled = Gtk.ScrolledWindow()
+        removals_scrolled.set_min_content_height(110)
+        removals_scrolled.add(self.removals_label)
+        removals_box.pack_start(removals_scrolled, True, True, 0)
+        self.removals_expander.add(removals_box)
+        self.pack_start(self.removals_expander, False, False, 0)
+
         log_frame, self.log_view, self.log_buf = make_log_view(min_height=100)
         self.pack_start(log_frame, False, False, 0)
 
@@ -81,6 +102,34 @@ class PurgePanel(Gtk.Box):
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
             GLib.idle_add(self.refresh_btn.set_sensitive, True)
+        try:
+            removals, oldest = flatpak.list_removals()
+        except Exception:  # noqa: BLE001
+            removals, oldest = None, None  # journal système illisible ou absent
+        GLib.idle_add(self._show_removals, removals, oldest)
+
+    def _update_removals_hint(self) -> None:
+        hint = tr("purge_removals_hint")
+        schedule = distro.mint_purge_active()
+        if schedule:
+            hint += " " + tr(f"purge_removals_mint_{schedule}") + " " + tr("purge_removals_pin")
+        self.removals_hint.set_markup(f"<small><i>{GLib.markup_escape_text(hint)}</i></small>")
+
+    def _show_removals(self, removals: list | None, oldest: datetime | None = None) -> bool:
+        self._update_removals_hint()  # les réglages de Mint ont pu changer
+        if removals is None:
+            title, text = tr("purge_removals_title"), tr("purge_removals_unavailable")
+        else:
+            title = f"{tr('purge_removals_title')} ({len(removals)})"
+            text = "\n".join(
+                f"{when.strftime(tr('purge_removals_date'))}   {ref}"
+                for when, ref in removals) or tr("purge_removals_none")
+            if oldest is not None:
+                text += "\n\n" + tr("purge_removals_since",
+                                    date=oldest.strftime(tr("purge_removals_date")))
+        self.removals_expander.set_label(title)
+        self.removals_label.set_text(text)
+        return False
 
     def _render(self, usage: flatpak.Usage) -> bool:
         # Garder le choix de l'utilisateur quand la liste est rechargée

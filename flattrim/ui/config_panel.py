@@ -98,7 +98,11 @@ class ConfigPanel(Gtk.Box):
             self.check_mintupdate.connect("toggled", self._on_mintupdate_toggled)
             box_mint.pack_start(self.check_mintupdate, False, False, 0)
             hint = Gtk.Label()
-            hint.set_markup(f"<small>{tr('cfg_mint_hint')}</small>")
+            text = tr("cfg_mint_hint")
+            schedule = distro.mint_purge_schedule()
+            if schedule:
+                text += "\n" + tr(f"cfg_mint_purge_{schedule}")
+            hint.set_markup(f"<small>{GLib.markup_escape_text(text)}</small>")
             hint.set_xalign(0)
             hint.set_line_wrap(True)
             box_mint.pack_start(hint, False, False, 0)
@@ -372,7 +376,6 @@ class ConfigPanel(Gtk.Box):
         want_enabled = btn.get_active()
         ok = distro.set_mint_flatpak_updates(want_enabled)
         if ok:
-            state = "activé" if want_enabled else "désactivé"
             self._flash(tr("cfg_flash_mint_enabled" if want_enabled else "cfg_flash_mint_disabled"))
         else:
             self._flash(tr("cfg_flash_mint_error"), is_error=True)

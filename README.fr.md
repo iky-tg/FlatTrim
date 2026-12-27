@@ -35,7 +35,7 @@ FlatTrim est une application GTK3 légère qui vous aide à garder le contrôle 
 
 - **Tableau de bord** : liste hiérarchique des applications et des runtimes, avec leur taille et version. Les runtimes orphelins sont surlignés en rouge. Double-clic sur une ligne pour voir les détails `flatpak info`.
 - **Mise à jour** : bouton « Tout mettre à jour » avec log en temps réel.
-- **Purge sécurisée** : liste des orphelins avec cases à cocher. Vous choisissez ce qui est supprimé. La liste est celle que Flatpak juge lui-même inutilisée, et seules les lignes cochées sont supprimées.
+- **Purge sécurisée** : liste des orphelins avec cases à cocher. Vous choisissez ce qui est supprimé. La liste est celle que Flatpak juge lui-même inutilisée, et seules les lignes cochées sont supprimées. L'onglet liste aussi les suppressions récentes, quel que soit l'outil.
 - **Protection** : protège des runtimes avec `flatpak pin` (jamais purgés) et `flatpak mask` (jamais mis à jour). L'onglet indique quelles applications utilisent chaque runtime et signale les runtimes épinglés qui semblent inutilisés.
 - **Automatisation** : génère un timer systemd user pour mettre à jour Flatpak à la fréquence de votre choix (quotidien, hebdomadaire, mensuel).
 - **Intégration système** : installe/désinstalle les lanceurs (menu des applications et bureau). Sur Linux Mint, peut désactiver la gestion des MAJ Flatpak dans le Gestionnaire de mises à jour.
