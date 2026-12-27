@@ -57,7 +57,6 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 - **Double-click on a row** in the dashboard: show a details window for a runtime (size, dependencies, apps using it).
 - **Search bar** in the dashboard to filter apps and runtimes.
 - **Desktop notifications** (libnotify) when an automatic update (systemd timer) finishes.
-- **`.deb` / AppImage packaging** to distribute FlatTrim without Python dependencies.
 - **SQLite history** of purges and updates (date, refs involved, space freed).
 - **Multi-distro support** to disable Flatpak updates in GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
 - **Unit tests** for `_is_auth_cancelled`.
@@ -78,9 +77,17 @@ If a string is hardcoded, it will appear in the language it was written in, rega
 
 **Check before committing**: `python3 -m flattrim.i18n` (the module has a `__main__` that lists missing keys — to be added later).
 
+## Publishing a version
+
+1. Change `__version__` in `flattrim/__init__.py` and merge it into `main`.
+2. On GitHub, create a release with the tag `vX.Y.Z` (same number).
+3. The `release.yaml` workflow builds the `.deb` and attaches it to the release.
+
+To build it locally: `packaging/build-deb.sh` (result in `dist/`). CI also builds, installs and starts it on every pull request.
+
 ## Not done yet (backlog)
 
-- `.deb` / AppImage packaging
+- AppImage packaging
 - SQLite history of purges and updates
 - Desktop notifications (libnotify) at the end of updates
 - Ubuntu/GNOME Software support for disabling Flatpak updates

@@ -134,6 +134,9 @@ class ConfigPanel(Gtk.Box):
 
         self.check_menu = Gtk.CheckButton(label=tr("cfg_check_menu"))
         self.check_menu.set_active(launcher.is_menu_installed())
+        if launcher.is_packaged():
+            self.check_menu.set_sensitive(False)
+            self.check_menu.set_tooltip_text(tr("cfg_menu_packaged"))
         self.check_menu.connect("toggled", self._on_menu_toggled)
         box_launchers.pack_start(self.check_menu, False, False, 0)
 

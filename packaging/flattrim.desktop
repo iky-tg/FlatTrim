@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=FlatTrim
+Comment=Understand and protect your Flatpaks
+Comment[fr]=Comprendre et protéger ses Flatpak
+Exec=flattrim
+Icon=flattrim
+Terminal=false
+Categories=System;PackageManager;
+StartupWMClass=io.github.iky_tg.FlatTrim
