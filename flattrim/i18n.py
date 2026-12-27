@@ -32,6 +32,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_purge": "Purge",
         "tab_pins": "Protection",
         "tab_config": "Configuration",
+        "tab_help": "Help",
         # Tailles
         "size_units": "B kB MB GB TB",
         "size_decimal": ".",
@@ -171,6 +172,40 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_flash_mint_disabled": "Flatpak handling in mintupdate : disabled.",
         "cfg_flash_mint_error": "Unable to modify mintupdate setting.",
         "cfg_flash_language_changed": "Language changed. Restart to apply fully.",
+        # Onglet Aide
+        "help_intro": "FlatTrim helps you understand and protect your Flatpaks: what each runtime is for, what takes up space, what can be removed and what must be kept.",
+        "help_words_title": "Useful words",
+        "help_words": (
+            "• Runtime: a shared base that apps need to run. Several apps can use the same one.\n"
+            "• Orphan: a runtime that Flatpak considers unused. It can be removed.\n"
+            "• Pinned: a runtime that Flatpak keeps even if nothing uses it. Flatpak pins by itself the runtimes you install explicitly."
+        ),
+        "help_space_title": "Where to find space to recover",
+        "help_space": "Automatic cleanups only remove orphans. A pinned runtime is never one of them, even if nothing uses it any more: an old graphics driver can stay for months. The Protection tab reports these pinned runtimes that seem unused. Unpin them if you no longer need them, then remove them in the Purge tab.",
+        "help_dashboard": (
+            "• Lists your apps and runtimes, with their size and version. Orphans are shown in red.\n"
+            "• Double-click a row to see its details."
+        ),
+        "help_update": (
+            "• “Check for updates” lists what is available. Check what you want, then “Update selected”, or use “Update all”.\n"
+            "• “Refresh metadata” downloads the information about available apps again. Use it if an expected update does not show up."
+        ),
+        "help_purge": (
+            "• Lists the orphans. Only the checked rows are removed, after confirmation.\n"
+            "• “Recent removals” shows what was removed and when, by any tool."
+        ),
+        "help_pins": (
+            "• Shows which apps use each runtime.\n"
+            "• “Pin” protects a runtime: it is no longer offered for purge, but it is no longer updated either, including for security fixes. Keep this for the runtimes you really need.\n"
+            "• “never purged, still updated” means that the runtime is only pinned in Flatpak."
+        ),
+        "help_config": (
+            "• Automatic update: updates your Flatpaks every day, week or month, at the chosen hour.\n"
+            "• SDKs: these development tools are not offered for purge, unless you uncheck the option.\n"
+            "• Update Manager: on Linux Mint, chooses whether it also handles Flatpak updates.\n"
+            "• Launchers and language: adds FlatTrim to the menu or the desktop, and changes the interface language after a restart."
+        ),
+        "help_license": "MIT License",
         # Journal (widgets)
         "log_title": "Log",
         "log_copy": "Copy",
@@ -185,6 +220,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_purge": "Purge",
         "tab_pins": "Protection",
         "tab_config": "Configuration",
+        "tab_help": "Aide",
         # Tailles
         "size_units": "o ko Mo Go To",
         "size_decimal": ",",
@@ -324,6 +360,40 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_flash_mint_disabled": "Gestion Flatpak dans mintupdate : désactivé.",
         "cfg_flash_mint_error": "Impossible de modifier le réglage mintupdate.",
         "cfg_flash_language_changed": "Langue changée. Redémarrez pour appliquer complètement.",
+        # Onglet Aide
+        "help_intro": "FlatTrim vous aide à comprendre et à protéger vos Flatpak : à quoi sert chaque runtime, ce qui prend de la place, ce qui peut être supprimé et ce qu'il faut garder.",
+        "help_words_title": "Les mots utiles",
+        "help_words": (
+            "• Runtime : une base commune dont les applications ont besoin pour fonctionner. Plusieurs applications peuvent utiliser le même.\n"
+            "• Orphelin : un runtime que Flatpak juge inutilisé. Il peut être supprimé.\n"
+            "• Épinglé : un runtime que Flatpak garde même si rien ne l'utilise. Flatpak épingle de lui-même les runtimes que vous installez explicitement."
+        ),
+        "help_space_title": "Où trouver de la place à récupérer",
+        "help_space": "Les nettoyages automatiques ne suppriment que les orphelins. Un runtime épinglé n'en fait jamais partie, même si plus rien ne l'utilise : un ancien pilote graphique peut ainsi rester des mois. L'onglet Protection signale ces runtimes épinglés qui semblent inutilisés. Désépinglez-les si vous n'en avez plus besoin, puis supprimez-les dans l'onglet Purge.",
+        "help_dashboard": (
+            "• Liste vos applications et vos runtimes, avec leur taille et leur version. Les orphelins sont en rouge.\n"
+            "• Double-cliquez sur une ligne pour voir ses détails."
+        ),
+        "help_update": (
+            "• « Vérifier les mises à jour » liste ce qui est disponible. Cochez ce que vous voulez, puis « Mettre à jour la sélection », ou utilisez « Tout mettre à jour ».\n"
+            "• « Rafraîchir les métadonnées » télécharge à nouveau les informations sur les applications disponibles. Utile si une mise à jour attendue n'apparaît pas."
+        ),
+        "help_purge": (
+            "• Liste les orphelins. Seules les lignes cochées sont supprimées, après confirmation.\n"
+            "• « Suppressions récentes » montre ce qui a été supprimé et quand, par n'importe quel outil."
+        ),
+        "help_pins": (
+            "• Indique quelles applications utilisent chaque runtime.\n"
+            "• « Épingler » protège un runtime : il n'est plus proposé à la purge, mais il n'est plus mis à jour non plus, même pour la sécurité. À réserver aux runtimes dont vous avez vraiment besoin.\n"
+            "• « jamais purgé, mais mis à jour » signifie que le runtime est seulement épinglé dans Flatpak."
+        ),
+        "help_config": (
+            "• Mise à jour automatique : met à jour vos Flatpak chaque jour, semaine ou mois, à l'heure choisie.\n"
+            "• SDK : ces outils de développement ne sont pas proposés à la purge, sauf si vous décochez l'option.\n"
+            "• Gestionnaire de mises à jour : sur Linux Mint, choisit s'il s'occupe aussi des mises à jour Flatpak.\n"
+            "• Lanceurs et langue : ajoute FlatTrim au menu ou au bureau, et change la langue de l'interface après un redémarrage."
+        ),
+        "help_license": "Licence MIT",
         # Journal (widgets)
         "log_title": "Journal",
         "log_copy": "Copier",

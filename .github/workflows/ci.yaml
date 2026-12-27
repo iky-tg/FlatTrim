@@ -51,6 +51,7 @@ jobs:
           python3 -c "import flattrim.ui.purge; print('flattrim.ui.purge OK')"
           python3 -c "import flattrim.ui.pins; print('flattrim.ui.pins OK')"
           python3 -c "import flattrim.ui.config_panel; print('flattrim.ui.config_panel OK')"
+          python3 -c "import flattrim.ui.help; print('flattrim.ui.help OK')"
 
       - name: Unit tests
         run: |

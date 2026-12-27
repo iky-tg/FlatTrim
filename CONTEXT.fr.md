@@ -7,7 +7,7 @@
 
 ## En une phrase
 
-**FlatTrim** est une application desktop GTK3 (Python + PyGObject) pour Linux qui centralise la gestion des paquets Flatpak : tableau de bord, mise à jour, purge sécurisée, protection des runtimes.
+**FlatTrim** est une application desktop GTK3 (Python + PyGObject) pour Linux qui centralise la gestion des paquets Flatpak : tableau de bord, mise à jour, purge sécurisée, protection des runtimes, aide intégrée. Son objectif : **comprendre et protéger ses Flatpak**. Linux Mint supprime déjà les orphelins ; FlatTrim apporte le reste, surtout le repérage des runtimes épinglés mais inutilisés.
 
 ## État du projet
 

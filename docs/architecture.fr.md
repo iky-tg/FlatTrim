@@ -63,12 +63,13 @@ Chaque onglet est une sous-classe de `Gtk.Box` :
 
 | Fichier | Classe | Rôle |
 |---|---|---|
-| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Fenêtre principale, Notebook à 5 onglets |
+| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Fenêtre principale, Notebook à 6 onglets |
 | `ui/dashboard.py` | `Dashboard(Gtk.Box)` | TreeView hiérarchique apps/runtimes |
 | `ui/update.py` | `UpdatePanel(Gtk.Box)` | Bouton MAJ + log temps réel |
 | `ui/purge.py` | `PurgePanel(Gtk.Box)` | Liste orphelins avec cases à cocher |
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak pin` et `flatpak mask` |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, lanceurs, mintupdate, purge |
+| `ui/help.py` | `HelpPanel(Gtk.Box)` | Texte d'aide statique, une section par onglet |
 | `ui/widgets.py` | `make_log_view()` | Vue de journal partagée avec boutons Copier/Vider |
 | `ui/dashboard.py` (méthode) | `_on_row_activated` | Double-clic → fenêtre de détails `flatpak info` |
 

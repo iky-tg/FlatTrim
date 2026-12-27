@@ -11,7 +11,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import config, flatpak, i18n  # noqa: E402
-from flattrim.ui import config_panel, dashboard, pins, purge, update  # noqa: E402
+from flattrim.ui import config_panel, dashboard, help, pins, purge, update  # noqa: E402
 
 
 def run_pending():
@@ -161,6 +161,15 @@ class PanelTests(unittest.TestCase):
         panel._render(flatpak.Usage(runtimes=[used, orphan], orphans=[orphan]))
         rows = [(row[4], row[5]) for row in panel.store[0].iterchildren()]
         self.assertEqual(rows, [(None, False), (dashboard._ORPHAN_COLOR, True)])
+
+    def test_help_mentions_the_mint_purge_only_when_active(self):
+        for schedule in ("", "login"):
+            with self.subTest(schedule=schedule), \
+                    mock.patch.object(help.distro, "mint_purge_active", return_value=schedule):
+                panel = help.HelpPanel()
+                text = "\n".join(w.get_text() for w in panel._content.get_children())
+                self.assertIn(i18n.tr("help_space"), text)
+                self.assertEqual(i18n.tr("purge_removals_mint_login") in text, bool(schedule))
 
     def test_removals_are_listed(self):
         panel = purge.PurgePanel()

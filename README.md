@@ -8,9 +8,18 @@
 
 > 🌐 **Language / Langue** : English | [Français](README.fr.md)
 
-**Desktop manager for Flatpak: dashboard, update, purge.**
+**Understand and protect your Flatpaks, and recover disk space.**
 
-FlatTrim is a lightweight GTK3 application that helps you keep control over your Flatpak packages. It shows disk usage, detects orphan runtimes, lets you purge them safely (with checkboxes), and automates updates.
+FlatTrim is a lightweight GTK3 application that shows what each Flatpak runtime is for, which apps use it and how much space it takes.
+
+## Why FlatTrim?
+
+Some systems already remove unused runtimes: Linux Mint 22 does it each time you log in. But that cleanup is silent and does not see everything. FlatTrim lets you:
+
+- **Understand**: see which apps use each runtime, and what was removed recently, by any tool.
+- **Protect**: pin a runtime that the system would remove without asking, such as an SDK.
+- **Recover space**: spot pinned runtimes that seem unused, such as an old graphics driver. The automatic cleanup never touches them.
+- **Choose**: decide what to update and what to remove, row by row.
 
 ## Screenshots
 
@@ -38,6 +47,7 @@ FlatTrim is a lightweight GTK3 application that helps you keep control over your
 - **Automation**: generates a systemd user timer to update Flatpak at your chosen frequency (daily, weekly, monthly).
 - **System integration**: install/uninstall launchers (application menu and desktop). On Linux Mint, can disable Flatpak update handling in the Update Manager.
 - **Configuration**: YAML file in `~/.config/flattrim/flattrim.yaml`.
+- **Help**: a tab explains the useful words and what each tab does.
 - **Bilingual UI**: English / French, auto-detected from system locale (with manual override in Configuration).
 
 ## Prerequisites
@@ -73,8 +83,9 @@ To install the launcher in the menu: open the **Configuration** tab and check **
 1. **Dashboard**: click "Refresh" to scan your Flatpaks. Double-click a row for details.
 2. **Update**: click "Check for updates", select the ones you want, then "Update selected" (or "Update all"). Use "Refresh metadata" if no updates are detected.
 3. **Purge**: check the orphans to remove, then click "Purge selection". You can verify the total first.
-4. **Protection**: protect or unprotect runtimes.
+4. **Protection**: see which apps use each runtime, and protect or unprotect it.
 5. **Configuration**: enable the systemd timer for automatic updates, install launchers, adjust purge preferences, change the interface language (Auto / Français / English — restart required).
+6. **Help**: find these explanations inside the application.
 
 ## Project structure
 
@@ -92,6 +103,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │       ├── purge.py     # Purge tab
     │       ├── pins.py      # Protection tab
     │       ├── config_panel.py # Configuration tab
+    │       ├── help.py      # Help tab
     │       └── widgets.py   # shared widgets (log view, etc.)
     ├── run.py               # entry point
     ├── requirements.txt
