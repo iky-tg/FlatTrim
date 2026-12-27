@@ -24,6 +24,7 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 - `list_unused(runtimes)` — runtimes flatpak considers unused, per installation and architecture.
 - `uninstall_commands(refs)` — commands that remove exactly those refs.
 - `protect(ref)` / `unprotect(ref)` — `flatpak pin` (purge) + `flatpak mask` (updates).
+- `list_protection(runtimes)` — "full" (masked), "purge" (pinned only, which flatpak does itself for explicitly installed runtimes) or none.
 - `list_updates()` — available updates, and the error if the check failed.
 
 **Orphan detection**:

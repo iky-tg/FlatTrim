@@ -98,6 +98,24 @@ class ProtectionTests(unittest.TestCase):
         self.assertIn(["mask", "--system", "--remove", "a.b.C/x86_64/1"], fake.calls)
         self.assertIn(["pin", "--system", "--remove", "runtime/a.b.C/x86_64/1"], fake.calls)
 
+    def test_unprotect_runtime_only_pinned_by_flatpak(self):
+        fake = FakeFlatpak(pin=(0, "  runtime/a.b.C/x86_64/1\n", ""))
+        with fake.patch():
+            flatpak.unprotect(ref("a.b.C"))
+        self.assertIn(["pin", "--system", "--remove", "runtime/a.b.C/x86_64/1"], fake.calls)
+
+    def test_protection_states(self):
+        fake = FakeFlatpak(mask=(0, "  a.b.Full/x86_64/1\n", ""),
+                           pin=(0, "  runtime/a.b.Pin/x86_64/1\n", ""))
+        with fake.patch():
+            states = flatpak.list_protection([ref(n) for n in ("a.b.Full", "a.b.Pin", "a.b.Pin2")])
+        self.assertEqual(list(states.values()), ["full", "purge", ""])
+
+    def test_patterns(self):
+        for pattern, expected in (("a.b.C", True), ("a.b.*", True), ("runtime/a.b.C//1", True),
+                                  ("a.b", False), ("a.b.C//2", False), ("app/a.b.C", False)):
+            self.assertIs(flatpak.is_masked("a.b.C/x86_64/1", [pattern]), expected, pattern)
+
 
 class UpdateTests(unittest.TestCase):
     def test_update_without_version_is_listed(self):

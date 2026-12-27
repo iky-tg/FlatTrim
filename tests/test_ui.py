@@ -10,7 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import config, flatpak, i18n  # noqa: E402
-from flattrim.ui import config_panel, purge, update  # noqa: E402
+from flattrim.ui import config_panel, pins, purge, update  # noqa: E402
 
 
 def run_pending():
@@ -60,6 +60,15 @@ class PanelTests(unittest.TestCase):
         names = [a for a in popen.call_args.args[0] if a.startswith("runtime/")]
         self.assertEqual(popen.call_count, 1)
         self.assertEqual(names, ["runtime/a.b.Purge/x86_64/1"])
+
+    def test_runtime_pinned_by_flatpak_is_shown_protected(self):
+        rt = flatpak.Ref("a.b.C/x86_64/1", "a.b.C", "x86_64", "1", 1, "runtime")
+        panel = pins.PinsPanel()
+        panel._render({(rt.ref, rt.installation): "purge"}, [rt])
+        hbox = panel.listbox.get_children()[0].get_child()
+        self.assertTrue(hbox.get_children()[0].get_active())
+        labels = [w.get_text() for w in hbox.get_children() if isinstance(w, Gtk.Label)]
+        self.assertIn(i18n.tr("pins_purge_only"), labels)
 
 
 if __name__ == "__main__":

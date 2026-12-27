@@ -233,32 +233,55 @@ def protect(r: Ref) -> None:
 
 
 def unprotect(r: Ref) -> None:
-    """Retire la protection posée par `protect`.
+    """Retire la protection d'un runtime (`mask` et `pin`).
     Lève AuthCancelled si l'utilisateur annule l'authentification."""
-    # Les anciennes versions masquaient toujours dans l'installation système.
+    names = (r.ref, f"runtime/{r.ref}")
     found = False
-    for inst in sorted({"system", r.installation}):
-        if r.ref in _patterns("mask", inst):
-            _run("mask", _installation_flag(inst), "--remove", r.ref)
-            found = True
+    # Les anciennes versions masquaient toujours dans l'installation système.
+    targets = [("mask", inst) for inst in sorted({"system", r.installation})]
+    targets.append(("pin", r.installation))
+    for command, inst in targets:
+        for pattern in _patterns(command, inst):
+            if pattern in names:
+                _run(command, _installation_flag(inst), "--remove", pattern)
+                found = True
     if not found:
-        raise RuntimeError(f"flatpak mask: no exact pattern for {r.ref}")
-    flag = _installation_flag(r.installation)
-    pins = _patterns("pin", r.installation)
-    for pattern in (r.ref, f"runtime/{r.ref}"):
-        if pattern in pins:
-            _run("pin", flag, "--remove", pattern)
+        # Protégé par un motif plus large (ex: org.foo.*), à retirer à la main.
+        raise RuntimeError(f"flatpak mask/pin: no exact pattern for {r.ref}")
 
 
 def is_masked(ref: str, patterns: list[str]) -> bool:
-    """Vrai si `ref` correspond à un motif épinglé (wildcards supportés)."""
+    """Vrai si le runtime `ref` (ID/arch/branche) correspond à un motif
+    `flatpak mask` ou `flatpak pin`. Une partie vide ou absente accepte tout."""
     for pattern in patterns:
-        if fnmatch.fnmatch(ref, pattern):
-            return True
-        # flatpak mask accepte aussi "org.some.*" pour matcher les sous-refs
-        if fnmatch.fnmatch(ref, pattern + "*"):
+        if pattern.startswith("app/"):
+            continue
+        parts = pattern.removeprefix("runtime/").split("/")
+        if all(not part or fnmatch.fnmatchcase(value, part)
+               for value, part in zip(ref.split("/"), parts)):
             return True
     return False
+
+
+def list_protection(runtimes: list[Ref]) -> dict[tuple[str, str], str]:
+    """Protection de chaque runtime, par (ref, installation).
+
+    "full" : ni purgé ni mis à jour (mask). "purge" : jamais purgé, mais mis à
+    jour (pin seul, posé d'office par flatpak sur un runtime installé
+    explicitement). "" : aucune."""
+    masked = list_masked_patterns(runtimes)
+    pinned = {inst: _patterns("pin", inst)
+              for inst in {r.installation for r in runtimes}}
+    result = {}
+    for r in runtimes:
+        if is_masked(r.ref, masked):
+            state = "full"
+        elif is_masked(r.ref, pinned[r.installation]):
+            state = "purge"
+        else:
+            state = ""
+        result[(r.ref, r.installation)] = state
+    return result
 
 
 def find_orphans(keep_dev_tools: bool = True) -> Usage:
