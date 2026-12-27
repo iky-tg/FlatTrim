@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import flatpak  # noqa: E402
+from flattrim import config, flatpak  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 from flattrim.ui.widgets import make_log_view
 
@@ -76,13 +76,16 @@ class PurgePanel(Gtk.Box):
 
     def _worker_refresh(self) -> None:
         try:
-            usage = flatpak.find_orphans(keep_dev_tools=True)
+            usage = flatpak.find_orphans(config.load().purge.keep_dev_tools)
             GLib.idle_add(self._render, usage)
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
             GLib.idle_add(self.refresh_btn.set_sensitive, True)
 
     def _render(self, usage: flatpak.Usage) -> bool:
+        # Garder le choix de l'utilisateur quand la liste est rechargée
+        unchecked = {(o.ref, o.installation)
+                     for o, c in zip(self._orphans, self._checks) if not c.get_active()}
         for child in self.listbox.get_children():
             self.listbox.remove(child)
         self._checks.clear()
@@ -100,7 +103,7 @@ class PurgePanel(Gtk.Box):
                 row = Gtk.ListBoxRow()
                 hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 check = Gtk.CheckButton()
-                check.set_active(True)
+                check.set_active((orphan.ref, orphan.installation) not in unchecked)
                 check.connect("toggled", lambda _c: self._update_total())
                 self._checks.append(check)
 
@@ -180,7 +183,7 @@ class PurgePanel(Gtk.Box):
     def _purge(self, refs: list[flatpak.Ref]) -> bool:
         """Supprime uniquement `refs`. Retourne False si une commande échoue."""
         # La liste affichée peut dater : ne garder que ce qui est encore orphelin.
-        current = flatpak.find_orphans(keep_dev_tools=True).orphans
+        current = flatpak.find_orphans(config.load().purge.keep_dev_tools).orphans
         still_unused = [r for r in refs if r in current]
         for r in refs:
             if r not in still_unused:

@@ -3,7 +3,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from flattrim import flatpak
+from flattrim import flatpak, i18n
 
 UNUSED = """
 These runtimes in installation 'system' are pinned and won't be removed; see flatpak-pin(1):
@@ -159,6 +159,22 @@ class UsageTests(unittest.TestCase):
         self.assertTrue(flatpak.is_dev_tool(ref("org.gnome.Sdk")))
         self.assertTrue(flatpak.is_dev_tool(ref("org.gnome.Sdk.Locale")))
         self.assertFalse(flatpak.is_dev_tool(ref("org.gnome.Platform")))
+
+
+class SizeTests(unittest.TestCase):
+    def test_same_value_as_flatpak(self):
+        self.addCleanup(i18n.set_language, i18n.get_language())
+        for shown, size, en, fr in (
+                ("512 bytes", 512, "512 B", "512 o"),
+                ("999.96\u00a0kB", 999960, "1.0 MB", "1,0 Mo"),
+                ("821.6\u00a0MB", 821600000, "821.6 MB", "821,6 Mo"),
+                ("2,5 Go", 2500000000, "2.5 GB", "2,5 Go"),
+                ("?", 0, "0 B", "0 o")):
+            self.assertEqual(flatpak.parse_size(shown), size)
+            i18n.set_language("en")
+            self.assertEqual(flatpak.human_size(size), en)
+            i18n.set_language("fr")
+            self.assertEqual(flatpak.human_size(size), fr)
 
 
 class UpdateTests(unittest.TestCase):

@@ -60,7 +60,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 - **Packaging `.deb`** et/ou **AppImage** pour distribuer FlatTrim sans dépendances Python.
 - **Historique SQLite** des purges et mises à jour (date, refs concernées, espace libéré).
 - **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
-- **Tests unitaires** pour `parse_size` et `_is_auth_cancelled`.
+- **Tests unitaires** pour `_is_auth_cancelled`.
 
 ## Ajouter une chaîne traduite
 

@@ -6,6 +6,8 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 
+from flattrim.i18n import tr
+
 
 @dataclass
 class Ref:
@@ -65,12 +67,13 @@ def _run(*args: str) -> str:
 
 
 _SIZE_RE = re.compile(r"^([\d.,]+)\s*(\w+)$")
+# Flatpak affiche les tailles en base 1000 (g_format_size)
 _SIZE_MULT = {
-    "o": 1, "b": 1,
-    "ko": 1024, "kb": 1024, "k": 1024,
-    "mo": 1024 ** 2, "mb": 1024 ** 2, "m": 1024 ** 2,
-    "go": 1024 ** 3, "gb": 1024 ** 3, "g": 1024 ** 3,
-    "to": 1024 ** 4, "tb": 1024 ** 4, "t": 1024 ** 4,
+    "o": 1, "b": 1, "byte": 1, "bytes": 1,
+    "ko": 1000, "kb": 1000, "k": 1000,
+    "mo": 1000 ** 2, "mb": 1000 ** 2, "m": 1000 ** 2,
+    "go": 1000 ** 3, "gb": 1000 ** 3, "g": 1000 ** 3,
+    "to": 1000 ** 4, "tb": 1000 ** 4, "t": 1000 ** 4,
 }
 
 
@@ -82,7 +85,7 @@ def parse_size(s: str) -> int:
         return 0
     value = float(m.group(1))
     unit = m.group(2).lower()
-    return int(value * _SIZE_MULT.get(unit, 1))
+    return round(value * _SIZE_MULT.get(unit, 1))
 
 
 def _split_ref(ref: str) -> tuple[str, str, str]:
@@ -384,15 +387,15 @@ def find_orphans(keep_dev_tools: bool = True) -> Usage:
 
 
 def human_size(b: int) -> str:
-    """Formate un nombre d'octets en Ko/Mo/Go."""
-    if b < 1024:
-        return f"{b} o"
-    div, exp = 1024, 0
-    n = float(b)
-    while n >= 1024 and exp < 5:
-        n /= 1024
+    """Formate un nombre d'octets en base 1000, comme flatpak."""
+    units = tr("size_units").split()
+    if b < 1000:
+        return f"{b} {units[0]}"
+    n, exp = float(b), 0
+    while round(n, 1) >= 1000 and exp < len(units) - 1:
+        n /= 1000
         exp += 1
-    return f"{n:.1f} {'KMGTP'[exp - 1]}o"
+    return f"{n:.1f} {units[exp]}".replace(".", tr("size_decimal"))
 
 
 def _parse_versions(output: str) -> dict[str, str]:

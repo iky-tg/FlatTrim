@@ -121,8 +121,8 @@ La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque mod
 
 Elle exécute aussi `python3 -m flattrim.i18n` pour vérifier que les dictionnaires de traduction EN et FR ont le même ensemble de clés.
 
-Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées) et `test_ui.py` (onglets, nécessite un affichage) :
+Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration) et `test_ui.py` (onglets, nécessite un affichage) :
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 
-**Tests unitaires à ajouter** (backlog) : `parse_size()` et `_is_auth_cancelled()`.
+**Tests unitaires à ajouter** (backlog) : `_is_auth_cancelled()`.

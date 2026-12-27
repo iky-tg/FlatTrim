@@ -114,8 +114,8 @@ The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python m
 
 It also runs `python3 -m flattrim.i18n` to verify that the EN and FR translation dictionaries have the same set of keys.
 
-Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output) and `test_ui.py` (panels, needs a display):
+Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file) and `test_ui.py` (panels, needs a display):
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 
-**Unit tests to add** (backlog): `parse_size()` and `_is_auth_cancelled()`.
+**Unit tests to add** (backlog): `_is_auth_cancelled()`.

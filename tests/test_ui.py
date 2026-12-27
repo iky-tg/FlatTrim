@@ -10,7 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import config, flatpak, i18n  # noqa: E402
-from flattrim.ui import config_panel, pins, purge, update  # noqa: E402
+from flattrim.ui import config_panel, dashboard, pins, purge, update  # noqa: E402
 
 
 def run_pending():
@@ -92,6 +92,74 @@ class PanelTests(unittest.TestCase):
         self.assertIn("1 pinned", panel.unused_label.get_text())
         panel._show_usage(None)
         self.assertFalse(panel.unused_label.get_visible())
+
+    def test_unchecked_updates_stay_unchecked(self):
+        panel = update.UpdatePanel()
+        panel._render_updates([("a", "1", "2"), ("b", "1", "2")])
+        panel._checks[0].set_active(False)
+        panel._render_updates([("c", "1", "2"), ("a", "1", "3"), ("b", "1", "2")])
+        self.assertEqual(panel._selected_refs(), ["c", "b"])
+
+    def test_no_second_operation_while_updating(self):
+        panel = update.UpdatePanel()
+        panel._render_updates([("a", "1", "2")])
+        buttons = (panel.check_btn, panel.refresh_meta_btn,
+                   panel.update_all_btn, panel.update_selected_btn)
+        with mock.patch.object(update.threading, "Thread") as thread:
+            panel._run_update(["flatpak", "update"])
+            panel.refresh_update_count()  # retour sur l'onglet
+            panel._set_all(False)
+            panel._set_all(True)
+            self.assertEqual(thread.call_count, 1)
+            self.assertFalse(any(b.get_sensitive() for b in buttons))
+            panel._operation_finished()  # libère, puis revérifie
+            self.assertEqual(thread.call_count, 2)
+        panel._render_updates([("a", "1", "2")])
+        self.assertTrue(all(b.get_sensitive() for b in buttons))
+
+    def test_update_command_missing_does_not_block_the_panel(self):
+        panel = update.UpdatePanel()
+        panel._set_busy(True)
+        with mock.patch.object(update.subprocess, "Popen", side_effect=FileNotFoundError("flatpak")), \
+                mock.patch.object(panel, "_on_check_clicked"):
+            panel._worker_run_update(["flatpak"])
+            run_pending()
+        self.assertTrue(panel.update_all_btn.get_sensitive())
+
+    def test_unchecked_orphans_stay_unchecked(self):
+        refs = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
+                for n in ("a.b.Keep", "a.b.Purge")]
+        panel = purge.PurgePanel()
+        panel._render(flatpak.Usage(orphans=refs))
+        panel._checks[0].set_active(False)
+        panel._render(flatpak.Usage(orphans=refs))
+        self.assertEqual(panel._selected_refs(), [refs[1]])
+
+    def test_sdk_setting_is_used(self):
+        cfg = config.Config()
+        cfg.purge.keep_dev_tools = False
+        config.save(cfg)
+        for panel in (purge.PurgePanel(), dashboard.Dashboard()):
+            worker = getattr(panel, "_worker_refresh", None) or panel._worker
+            with mock.patch.object(flatpak, "find_orphans", return_value=flatpak.Usage()) as find:
+                worker()
+                run_pending()
+            find.assert_called_once_with(False)
+
+    def test_sdk_setting_refreshes_the_lists(self):
+        changed = mock.Mock()
+        panel = config_panel.ConfigPanel(on_purge_pref_changed=changed)
+        panel.check_keep_dev.set_active(False)
+        changed.assert_called_once_with()
+        self.assertFalse(config.load().purge.keep_dev_tools)
+
+    def test_orphans_are_red_in_dashboard(self):
+        used, orphan = (flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
+                        for n in ("a.b.Used", "a.b.Orphan"))
+        panel = dashboard.Dashboard()
+        panel._render(flatpak.Usage(runtimes=[used, orphan], orphans=[orphan]))
+        rows = [(row[4], row[5]) for row in panel.store[0].iterchildren()]
+        self.assertEqual(rows, [(None, False), (dashboard._ORPHAN_COLOR, True)])
 
     def test_purge_panel_is_translated(self):
         def texts(widget):
