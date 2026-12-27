@@ -32,6 +32,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_purge": "Purge",
         "tab_pins": "Protection",
         "tab_config": "Configuration",
+        # Tailles
+        "size_units": "B kB MB GB TB",
+        "size_decimal": ".",
         # Onglet Tableau de bord
         "dash_total": "Total flatpaks : {size}",
         "dash_recoverable": "Recoverable (estimate) : {size} — {count} orphans",
@@ -171,6 +174,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_purge": "Purge",
         "tab_pins": "Protection",
         "tab_config": "Configuration",
+        # Tailles
+        "size_units": "o ko Mo Go To",
+        "size_decimal": ",",
         # Onglet Tableau de bord
         "dash_total": "Total flatpaks : {size}",
         "dash_recoverable": "Récupérable (estimation) : {size} — {count} orphelins",

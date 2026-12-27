@@ -27,6 +27,7 @@ class UpdatePanel(Gtk.Box):
 
         self._updates: list[tuple[str, str, str]] = []
         self._checks: list[Gtk.CheckButton] = []
+        self._busy = False  # vérification ou mise à jour en cours
 
         # En-tête
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -103,9 +104,17 @@ class UpdatePanel(Gtk.Box):
 
     # --------------------------------------------------------------- internes
 
+    def _set_busy(self, busy: bool) -> None:
+        """Bloque les actions pendant une opération, pour n'en lancer qu'une."""
+        self._busy = busy
+        for btn in (self.check_btn, self.refresh_meta_btn, self.update_all_btn):
+            btn.set_sensitive(not busy)
+        self._update_selection_state()
+
     def _on_refresh_meta_clicked(self, _btn) -> None:
-        self.check_btn.set_sensitive(False)
-        self.refresh_meta_btn.set_sensitive(False)
+        if self._busy:
+            return
+        self._set_busy(True)
         self.status_label.set_text(tr("upd_status_checking"))
         self._log(tr("upd_log_appstream"))
         threading.Thread(target=self._worker_refresh_meta, daemon=True).start()
@@ -127,12 +136,19 @@ class UpdatePanel(Gtk.Box):
             proc.wait()
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
-        GLib.idle_add(self.refresh_meta_btn.set_sensitive, True)
         # Relancer la vérification des MAJ après le refresh
-        GLib.idle_add(self._on_check_clicked, None)
+        GLib.idle_add(self._operation_finished)
+
+    def _operation_finished(self) -> bool:
+        """Libère les boutons, puis revérifie les mises à jour."""
+        self._set_busy(False)
+        self._on_check_clicked(None)
+        return False
 
     def _on_check_clicked(self, _btn) -> None:
-        self.check_btn.set_sensitive(False)
+        if self._busy:
+            return
+        self._set_busy(True)
         self.status_label.set_text(tr("upd_status_checking"))
         self._log(tr("upd_log_remote_ls"))
         threading.Thread(target=self._worker_check, daemon=True).start()
@@ -152,10 +168,13 @@ class UpdatePanel(Gtk.Box):
     def _check_failed(self) -> bool:
         """Vérification impossible : garder la liste, ne pas afficher « À jour »."""
         self.status_label.set_text(tr("upd_status_check_failed"))
-        self.check_btn.set_sensitive(True)
+        self._set_busy(False)
         return False
 
     def _render_updates(self, updates: list[tuple[str, str, str]]) -> bool:
+        # Garder le choix de l'utilisateur quand la liste est rechargée
+        unchecked = {u[0] for u, c in zip(self._updates, self._checks)
+                     if not c.get_active()}
         for child in self.listbox.get_children():
             self.listbox.remove(child)
         self._checks.clear()
@@ -174,7 +193,7 @@ class UpdatePanel(Gtk.Box):
                 row = Gtk.ListBoxRow()
                 hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 check = Gtk.CheckButton()
-                check.set_active(True)
+                check.set_active(ref not in unchecked)
                 check.connect("toggled", lambda _c: self._update_selection_state())
                 self._checks.append(check)
 
@@ -196,8 +215,7 @@ class UpdatePanel(Gtk.Box):
             self.status_label.set_text(tr("upd_status_available", count=len(updates)))
 
         self.listbox.show_all()
-        self.check_btn.set_sensitive(True)
-        self._update_selection_state()
+        self._set_busy(False)
         if self._on_count_changed is not None:
             try:
                 self._on_count_changed(len(updates))
@@ -207,7 +225,7 @@ class UpdatePanel(Gtk.Box):
 
     def _update_selection_state(self) -> None:
         count = sum(1 for c in self._checks if c.get_active())
-        self.update_selected_btn.set_sensitive(count > 0)
+        self.update_selected_btn.set_sensitive(count > 0 and not self._busy)
 
     def _set_all(self, active: bool) -> None:
         for c in self._checks:
@@ -234,36 +252,30 @@ class UpdatePanel(Gtk.Box):
         self._run_update(["flatpak", "update", "-y", "--noninteractive"])
 
     def _run_update(self, cmd: list[str]) -> None:
-        self.check_btn.set_sensitive(False)
-        self.update_all_btn.set_sensitive(False)
-        self.update_selected_btn.set_sensitive(False)
+        self._set_busy(True)
         self.status_label.set_text(tr("upd_status_updating"))
         threading.Thread(target=self._worker_run_update, args=(cmd,), daemon=True).start()
 
     def _worker_run_update(self, cmd: list[str]) -> None:
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
-        )
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            line = line.rstrip("\n")
-            if line:
-                GLib.idle_add(self._log, line)
-        rc = proc.wait()
-        if rc == 0:
-            GLib.idle_add(self._log, tr("upd_log_done"))
-            GLib.idle_add(self.status_label.set_text, tr("upd_status_up_to_date"))
-        else:
-            GLib.idle_add(self._log, tr("upd_log_failed", code=rc))
-            GLib.idle_add(self.status_label.set_text, tr("upd_status_error", code=rc))
-        GLib.idle_add(self.check_btn.set_sensitive, True)
-        GLib.idle_add(self.update_all_btn.set_sensitive, True)
-        GLib.idle_add(self._update_selection_state)
-        GLib.idle_add(self._on_check_clicked, None)
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                line = line.rstrip("\n")
+                if line:
+                    GLib.idle_add(self._log, line)
+            rc = proc.wait()
+            GLib.idle_add(self._log, tr("upd_log_done") if rc == 0
+                          else tr("upd_log_failed", code=rc))
+        except Exception as e:  # noqa: BLE001
+            GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
+        GLib.idle_add(self._operation_finished)
 
     def _log(self, msg: str) -> None:
         end = self.log_buf.get_end_iter()

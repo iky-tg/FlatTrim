@@ -7,8 +7,11 @@ import subprocess
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib  # noqa: E402
 
-from flattrim import flatpak  # noqa: E402
+from flattrim import config, flatpak  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
+
+
+_ORPHAN_COLOR = "#e01b24"  # lisible sur thème clair et sombre
 
 
 class Dashboard(Gtk.Box):
@@ -23,7 +26,7 @@ class Dashboard(Gtk.Box):
 
         # En-tête : totaux + bouton refresh
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        self.total_label = Gtk.Label(label="Total : —")
+        self.total_label = Gtk.Label(label=tr("dash_total", size="—"))
         self.save_label = Gtk.Label(label=tr("dash_recoverable", size="—", count=0))
         refresh_btn = Gtk.Button(label=tr("dash_refresh"))
         refresh_btn.connect("clicked", lambda _b: self.refresh_async())
@@ -37,9 +40,11 @@ class Dashboard(Gtk.Box):
         self.view = Gtk.TreeView(model=self.store)
         self.view.connect("row-activated", self._on_row_activated)
 
-        # Colonne "Nom" simple, sans couleur conditionnelle
+        # Colonne "Nom" simple, en rouge pour les orphelins
         renderer_name = Gtk.CellRendererText()
-        col_name = Gtk.TreeViewColumn("Runtime / Application", renderer_name, text=0)
+        col_name = Gtk.TreeViewColumn(
+            "Runtime / Application", renderer_name,
+            text=0, foreground=4, foreground_set=5)
         col_name.set_expand(True)
         self.view.append_column(col_name)
 
@@ -59,7 +64,7 @@ class Dashboard(Gtk.Box):
 
     def _worker(self) -> None:
         try:
-            usage = flatpak.find_orphans(keep_dev_tools=True)
+            usage = flatpak.find_orphans(config.load().purge.keep_dev_tools)
             GLib.idle_add(self._render, usage)
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self.total_label.set_text, tr("dash_error", error=str(e)))
@@ -77,10 +82,10 @@ class Dashboard(Gtk.Box):
         for rt in u.runtimes:
             it = self.store.append(rt_root)
             name = rt.id
-            fg, fg_set = "", False
+            fg, fg_set = None, False
             if (rt.ref, rt.installation) in orphan_refs:
                 name = tr("dash_orphan_suffix", name=name)
-                fg, fg_set = "", False
+                fg, fg_set = _ORPHAN_COLOR, True
             self.store.set(
                 it,
                 0, name, 1, rt.branch, 2, rt.arch, 3, flatpak.human_size(rt.size),
@@ -95,7 +100,7 @@ class Dashboard(Gtk.Box):
             self.store.set(
                 it,
                 0, app.id, 1, app.branch, 2, app.arch, 3, flatpak.human_size(app.size),
-                4, "", 5, False, 6, app.ref,
+                4, None, 5, False, 6, app.ref,
             )
 
         self.view.expand_all()

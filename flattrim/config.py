@@ -24,14 +24,7 @@ class Purge:
 class Config:
     auto_update: AutoUpdate = field(default_factory=AutoUpdate)
     purge: Purge = field(default_factory=Purge)
-    notifications: bool = True
-    log_dir: str = ""
     language: str = "auto"   # "auto" | "fr" | "en"
-
-    def __post_init__(self):
-        if not self.log_dir:
-            home = Path.home()
-            self.log_dir = str(home / ".local" / "share" / "flattrim" / "logs")
 
 
 def config_dir() -> Path:
@@ -43,33 +36,50 @@ def default_path() -> Path:
     return config_dir() / "flattrim.yaml"
 
 
-def _from_dict(d: dict | None) -> Config:
-    d = d or {}
-    au = d.get("auto_update", {}) or {}
-    pg = d.get("purge", {}) or {}
+def _section(d: dict, key: str) -> dict:
+    value = d.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def _choice(value, allowed: tuple, default):
+    """`value` si elle est permise, sinon `default` (True n'est pas 1)."""
+    ok = any(type(value) is type(a) and value == a for a in allowed)
+    return value if ok else default
+
+
+def _from_dict(d: dict) -> Config:
+    """Lit la config. Une valeur absente ou invalide prend son défaut."""
+    au, pg, ref = _section(d, "auto_update"), _section(d, "purge"), Config()
+    booleans = (True, False)
     return Config(
         auto_update=AutoUpdate(
-            enabled=bool(au.get("enabled", False)),
-            schedule=str(au.get("schedule", "weekly")),
-            hour=int(au.get("hour", 3)),
+            enabled=_choice(au.get("enabled"), booleans, ref.auto_update.enabled),
+            schedule=_choice(au.get("schedule"), ("daily", "weekly", "monthly"),
+                             ref.auto_update.schedule),
+            hour=_choice(au.get("hour"), tuple(range(24)), ref.auto_update.hour),
         ),
-        purge=Purge(keep_dev_tools=bool(pg.get("keep_dev_tools", True))),
-        notifications=bool(d.get("notifications", True)),
-        log_dir=str(d.get("log_dir", "")) or Config().log_dir,
-        language=str(d.get("language", "auto")),
+        purge=Purge(keep_dev_tools=_choice(
+            pg.get("keep_dev_tools"), booleans, ref.purge.keep_dev_tools)),
+        language=_choice(d.get("language"), ("auto", "fr", "en"), ref.language),
     )
 
 
 def load(path: Path | None = None) -> Config:
-    """Charge la config ; si absente, écrit les défauts et retourne."""
+    """Charge la config ; si absente, écrit les défauts et retourne.
+
+    Un fichier illisible est mis de côté (.invalid) et remplacé par les
+    défauts, pour que l'application démarre quand même."""
     p = path or default_path()
-    if not p.exists():
-        cfg = Config()
-        save(cfg, p)
-        return cfg
-    with p.open("r", encoding="utf-8") as f:
-        raw = yaml.safe_load(f) or {}
-    return _from_dict(raw)
+    if p.exists():
+        try:
+            raw = yaml.safe_load(p.read_text(encoding="utf-8"))
+        except (yaml.YAMLError, UnicodeDecodeError):
+            p.replace(p.with_name(p.name + ".invalid"))
+        else:
+            return _from_dict(raw if isinstance(raw, dict) else {})
+    cfg = Config()
+    save(cfg, p)
+    return cfg
 
 
 def save(cfg: Config, path: Path | None = None) -> None:

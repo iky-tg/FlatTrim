@@ -59,7 +59,7 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 - **`.deb` / AppImage packaging** to distribute FlatTrim without Python dependencies.
 - **SQLite history** of purges and updates (date, refs involved, space freed).
 - **Multi-distro support** to disable Flatpak updates in GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
-- **Unit tests** for `parse_size` and `_is_auth_cancelled`.
+- **Unit tests** for `_is_auth_cancelled`.
 - **Full i18n** (English/French) with a language selector in Configuration.
 
 ## Adding a new translated string

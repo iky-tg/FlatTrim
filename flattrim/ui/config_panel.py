@@ -17,13 +17,14 @@ from flattrim.i18n import tr
 class ConfigPanel(Gtk.Box):
     """Panneau de configuration."""
 
-    def __init__(self) -> None:
+    def __init__(self, on_purge_pref_changed=None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         self.set_margin_top(12)
         self.set_margin_bottom(12)
         self.set_margin_start(12)
         self.set_margin_end(12)
 
+        self._on_purge_pref_changed = on_purge_pref_changed
         self.cfg = config.load()
         self._building = True  # pour ne pas déclencher les sauvegardes pendant la construction
 
@@ -334,6 +335,8 @@ class ConfigPanel(Gtk.Box):
         self.cfg.purge.keep_dev_tools = btn.get_active()
         self._save()
         self._flash(tr("cfg_flash_pref_saved"))
+        if self._on_purge_pref_changed is not None:
+            self._on_purge_pref_changed()
 
     def _on_menu_toggled(self, btn: Gtk.CheckButton) -> None:
         if self._building:

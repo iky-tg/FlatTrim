@@ -93,7 +93,7 @@ class FlatTrimApp(Gtk.Application):
         self.pins = PinsPanel()
         notebook.append_page(self.pins, Gtk.Label(label=tr("tab_pins")))
 
-        self.config_panel = ConfigPanel()
+        self.config_panel = ConfigPanel(on_purge_pref_changed=self._on_purge_pref_changed)
         notebook.append_page(self.config_panel, Gtk.Label(label=tr("tab_config")))
 
         notebook.connect("switch-page", self._on_tab_switched)
@@ -117,6 +117,11 @@ class FlatTrimApp(Gtk.Application):
     def _on_tab_switched(self, _notebook, page, _page_num) -> None:
         if page is self.update_panel and self.update_panel is not None:
             self.update_panel.refresh_update_count()
+
+    def _on_purge_pref_changed(self) -> None:
+        """Le réglage des SDK change la liste des orphelins."""
+        self.dashboard.refresh_async()
+        self.purge.refresh_async()
 
     def _on_update_count_changed(self, count: int) -> None:
         if self._update_tab_badge is None:
