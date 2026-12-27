@@ -57,3 +57,32 @@ jobs:
       - name: Unit tests
         run: |
           xvfb-run -a python3 -m unittest discover -s tests -t . -v
+
+  package:
+    name: Debian package
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build
+        run: packaging/build-deb.sh
+
+      - name: Install, start, remove
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./dist/flattrim_*_all.deb xvfb desktop-file-utils
+          desktop-file-validate /usr/share/applications/flattrim.desktop
+          # L'application doit encore tourner après 10 secondes (124 = timeout)
+          code=0
+          timeout 10 xvfb-run -a dbus-run-session flattrim || code=$?
+          test "$code" -eq 124
+          sudo apt-get remove -y flattrim
+          test ! -e /usr/share/flattrim
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7
+        with:
+          name: flattrim-deb
+          path: dist/*.deb

@@ -6,7 +6,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import distro  # noqa: E402
+from flattrim import __version__, distro  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 
 _URL = "https://github.com/iky-tg/FlatTrim"
@@ -32,7 +32,7 @@ class HelpPanel(Gtk.Box):
         self._content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self._content.set_border_width(16)
 
-        self._add_markup(f"<big><b>FlatTrim</b></big>\n{GLib.markup_escape_text(tr('help_intro'))}")
+        self._add_markup(f"<big><b>FlatTrim {__version__}</b></big>\n{GLib.markup_escape_text(tr('help_intro'))}")
         for title, body in _SECTIONS:
             text = tr(body)
             if title == "tab_purge":

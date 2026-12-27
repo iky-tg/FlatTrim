@@ -58,7 +58,6 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 - **Double-clic sur une ligne** du tableau de bord : afficher une fenêtre de détails pour un runtime (taille, dépendances, apps qui l'utilisent).
 - **Barre de recherche** dans le tableau de bord pour filtrer parmi les apps et runtimes.
 - **Notifications desktop** (libnotify) quand une mise à jour automatique (timer systemd) se termine.
-- **Packaging `.deb`** et/ou **AppImage** pour distribuer FlatTrim sans dépendances Python.
 - **Historique SQLite** des purges et mises à jour (date, refs concernées, espace libéré).
 - **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
 - **Tests unitaires** pour `_is_auth_cancelled`.
@@ -78,9 +77,17 @@ Si une chaîne est en dur, elle s'affichera dans la langue dans laquelle elle a 
 
 **Vérification avant commit** : `python3 -m flattrim.i18n` (le module a un `__main__` qui liste les clés manquantes — à ajouter plus tard).
 
+## Publier une version
+
+1. Changer `__version__` dans `flattrim/__init__.py` et fusionner dans `main`.
+2. Sur GitHub, créer une release avec l'étiquette `vX.Y.Z` (même numéro).
+3. Le workflow `release.yaml` construit le `.deb` et l'attache à la release.
+
+Pour le construire soi-même : `packaging/build-deb.sh` (résultat dans `dist/`). La CI le construit, l'installe et le lance aussi à chaque pull request.
+
 ## Ce qui n'est pas encore fait (backlog)
 
-- Packaging `.deb` / AppImage
+- Packaging AppImage
 - Historique SQLite des purges et mises à jour
 - Notifications desktop (libnotify) à la fin des mises à jour
 - Support Ubuntu/GNOME Software pour la désactivation des MAJ Flatpak

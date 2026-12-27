@@ -25,20 +25,25 @@ Certains systèmes suppriment déjà les runtimes inutilisés : Linux Mint 22 le
 
 ## Captures d'écran
 
+*Les applications et les tailles affichées sont des exemples.*
+
 ### Tableau de bord
-![Tableau de bord](docs/screenshots/dashboard.png)
+![Tableau de bord](docs/screenshots/fr/dashboard.png)
 
 ### Purge des orphelins
-![Purge](docs/screenshots/purge.png)
+![Purge](docs/screenshots/fr/purge.png)
 
 ### Protection des runtimes
-![Protection](docs/screenshots/protection.png)
+![Protection](docs/screenshots/fr/protection.png)
 
 ### Mise à jour
-![Mise à jour](docs/screenshots/update.png)
+![Mise à jour](docs/screenshots/fr/update.png)
 
 ### Configuration
-![Configuration](docs/screenshots/config.png)
+![Configuration](docs/screenshots/fr/config.png)
+
+### Aide
+![Aide](docs/screenshots/fr/help.png)
 
 ## Fonctionnalités
 
@@ -52,9 +57,21 @@ Certains systèmes suppriment déjà les runtimes inutilisés : Linux Mint 22 le
 - **Aide** : un onglet explique les mots utiles et le rôle de chaque onglet.
 - **Interface bilingue** : anglais / français, auto-détectée depuis la locale système (avec choix manuel dans Configuration).
 
-## Prérequis
+## Installation
 
-FlatTrim nécessite GTK3 et PyGObject. Sur Debian/Ubuntu/Mint :
+### Paquet .deb (Linux Mint 22, Ubuntu 24.04 et suivants)
+
+Téléchargez le fichier `.deb` depuis la page [Releases](https://github.com/iky-tg/FlatTrim/releases), puis ouvrez-le, ou lancez dans le dossier de téléchargement :
+
+    sudo apt install ./flattrim_*_all.deb
+
+FlatTrim apparaît alors dans le menu des applications. Pour le retirer : `sudo apt remove flattrim`.
+
+Si vous utilisiez déjà FlatTrim depuis les sources, décochez d'abord ses lanceurs dans l'onglet **Configuration** : sinon le menu continuerait d'ouvrir l'ancienne version.
+
+### Depuis les sources
+
+FlatTrim nécessite Python 3.12, GTK3 et PyGObject. Sur Debian/Ubuntu/Mint :
 
     sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 python3-yaml
 
@@ -66,9 +83,7 @@ Sur Arch Linux :
 
     sudo pacman -S python-gobject gtk3 python-yaml
 
-## Installation
-
-Depuis les sources :
+Puis :
 
     git clone https://github.com/iky-tg/FlatTrim.git
     cd FlatTrim
@@ -104,6 +119,7 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
     │       ├── config_panel.py # Onglet Configuration
     │       ├── help.py      # Onglet Aide
     │       └── widgets.py   # Éléments partagés (journal, etc.)
+    ├── packaging/           # Paquet .deb
     ├── run.py               # Point d'entrée
     ├── requirements.txt
     └── README.md

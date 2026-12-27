@@ -23,6 +23,8 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 
 ## Screenshots
 
+*The apps and sizes shown are examples.*
+
 ### Dashboard
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -38,6 +40,9 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 ### Configuration
 ![Configuration](docs/screenshots/config.png)
 
+### Help
+![Help](docs/screenshots/help.png)
+
 ## Features
 
 - **Dashboard**: hierarchical list of apps and runtimes with size and version. Orphan runtimes are highlighted in red. Double-click on a row to see `flatpak info` details.
@@ -50,9 +55,21 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 - **Help**: a tab explains the useful words and what each tab does.
 - **Bilingual UI**: English / French, auto-detected from system locale (with manual override in Configuration).
 
-## Prerequisites
+## Installation
 
-FlatTrim requires GTK3 and PyGObject. On Debian/Ubuntu/Mint:
+### .deb package (Linux Mint 22, Ubuntu 24.04 and later)
+
+Download the `.deb` file from the [Releases](https://github.com/iky-tg/FlatTrim/releases) page, then open it, or run in the download folder:
+
+    sudo apt install ./flattrim_*_all.deb
+
+FlatTrim then appears in the applications menu. To remove it: `sudo apt remove flattrim`.
+
+If you already used FlatTrim from source, uncheck its launchers in the **Configuration** tab first: otherwise the menu would keep opening the old version.
+
+### From source
+
+FlatTrim requires Python 3.12, GTK3 and PyGObject. On Debian/Ubuntu/Mint:
 
     sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-3.0 python3-yaml
 
@@ -64,19 +81,13 @@ On Arch Linux:
 
     sudo pacman -S python-gobject gtk3 python-yaml
 
-## Installation
-
-### From source
+Then:
 
     git clone https://github.com/iky-tg/FlatTrim.git
     cd FlatTrim
     python3 run.py
 
 To install the launcher in the menu: open the **Configuration** tab and check **"Install launcher in applications menu"**.
-
-### .deb / AppImage
-
-*(Coming soon: automatic generation via CI)*
 
 ## Usage
 
@@ -106,6 +117,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │       ├── config_panel.py # Configuration tab
     │       ├── help.py      # Help tab
     │       └── widgets.py   # shared widgets (log view, etc.)
+    ├── packaging/           # .deb package
     ├── run.py               # entry point
     ├── requirements.txt
     └── README.md
