@@ -171,6 +171,20 @@ class PanelTests(unittest.TestCase):
                 self.assertIn(i18n.tr("help_space"), text)
                 self.assertEqual(i18n.tr("purge_removals_mint_login") in text, bool(schedule))
 
+    def test_mintupdate_restart_result_is_shown(self):
+        with mock.patch.object(config_panel.distro, "is_mint", return_value=True):
+            panel = config_panel.ConfigPanel()
+        for effect, key in ((None, "cfg_flash_mint_restarted"),
+                            (config_panel.mintupdate.NotRunning, "cfg_flash_mint_not_running"),
+                            (config_panel.mintupdate.Busy, "cfg_flash_mint_busy")):
+            with self.subTest(key=key), \
+                    mock.patch.object(config_panel.mintupdate, "restart", side_effect=effect):
+                panel.btn_mint_restart.set_sensitive(False)
+                panel._worker_mint_restart()
+                run_pending()
+                self.assertIn(i18n.tr(key), panel.info_label.get_text())
+                self.assertTrue(panel.btn_mint_restart.get_sensitive())
+
     def test_removals_are_listed(self):
         panel = purge.PurgePanel()
         panel._show_removals([(datetime(2026, 12, 27, 6, 24, 19), "a.b.Platform/x86_64/25.08")])

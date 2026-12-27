@@ -31,6 +31,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 - `flattrim/flatpak.py` — Parsing `flatpak list`, détection des orphelins, protection (`protect`/`unprotect`), gestion des annulations d'authentification.
 - `flattrim/config.py` — Lecture/écriture du fichier YAML dans `~/.config/flattrim/`.
 - `flattrim/distro.py` — Détection de la distribution, intégration `mintupdate` (Linux Mint uniquement).
+- `flattrim/mintupdate.py` — Redémarre mintupdate, sauf s'il travaille.
 - `flattrim/launcher.py` — Création des fichiers `.desktop` (menu + bureau).
 - `flattrim/timer.py` — Génération et activation du timer systemd user.
 - `flattrim/ui/*.py` — Interface GTK3 (une classe par onglet).
