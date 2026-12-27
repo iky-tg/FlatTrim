@@ -70,6 +70,25 @@ class PanelTests(unittest.TestCase):
         labels = [w.get_text() for w in hbox.get_children() if isinstance(w, Gtk.Label)]
         self.assertIn(i18n.tr("pins_purge_only"), labels)
 
+    def test_purge_panel_is_translated(self):
+        def texts(widget):
+            if isinstance(widget, Gtk.Label):
+                yield widget.get_text()
+            if isinstance(widget, Gtk.Container):
+                for child in widget.get_children():
+                    yield from texts(child)
+
+        shown = {}
+        for lang in ("en", "fr"):
+            i18n.set_language(lang)
+            panel = purge.PurgePanel()
+            panel._render(flatpak.Usage())
+            shown[lang] = set(texts(panel))
+            for key in ("purge_title", "purge_explanation", "purge_no_orphans",
+                        "purge_select_all", "purge_select_none", "purge_button"):
+                self.assertIn(i18n.tr(key), shown[lang])
+        self.assertFalse(shown["en"] & shown["fr"])
+
 
 if __name__ == "__main__":
     unittest.main()

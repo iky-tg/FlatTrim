@@ -29,9 +29,9 @@ class PurgePanel(Gtk.Box):
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         title = Gtk.Label()
-        title.set_markup("<b>Purge des runtimes orphelins</b>")
+        title.set_markup(f"<b>{tr('purge_title')}</b>")
         title.set_xalign(0)
-        self.refresh_btn = Gtk.Button(label="⟳ Rafraîchir")
+        self.refresh_btn = Gtk.Button(label=tr("dash_refresh"))
         self.refresh_btn.connect("clicked", lambda _b: self.refresh_async())
         header.pack_start(title, True, True, 0)
         header.pack_end(self.refresh_btn, False, False, 0)
@@ -39,10 +39,7 @@ class PurgePanel(Gtk.Box):
 
         explanation = Gtk.Label()
         explanation.set_markup(
-            "<small><i>Les runtimes orphelins ne sont référencés par aucune "
-            "application installée. Vous pouvez les sélectionner pour les "
-            "supprimer. Pour protéger un runtime spécifique, utilisez "
-            "l'onglet « Protection ».</i></small>"
+            f"<small><i>{tr('purge_explanation')}</i></small>"
         )
         explanation.set_xalign(0)
         explanation.set_line_wrap(True)
@@ -56,12 +53,12 @@ class PurgePanel(Gtk.Box):
         self.pack_start(scrolled, True, True, 0)
 
         footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        self.total_label = Gtk.Label(label="Sélection : —")
-        self.select_all_btn = Gtk.Button(label="Tout cocher")
+        self.total_label = Gtk.Label(label=tr("purge_selection", count=0, size="—"))
+        self.select_all_btn = Gtk.Button(label=tr("purge_select_all"))
         self.select_all_btn.connect("clicked", lambda _b: self._set_all(True))
-        self.select_none_btn = Gtk.Button(label="Tout décocher")
+        self.select_none_btn = Gtk.Button(label=tr("purge_select_none"))
         self.select_none_btn.connect("clicked", lambda _b: self._set_all(False))
-        self.purge_btn = Gtk.Button(label="Purger la sélection")
+        self.purge_btn = Gtk.Button(label=tr("purge_button"))
         self.purge_btn.get_style_context().add_class("destructive-action")
         self.purge_btn.connect("clicked", self._on_purge_clicked)
         footer.pack_start(self.total_label, True, True, 0)
@@ -93,7 +90,7 @@ class PurgePanel(Gtk.Box):
 
         if not self._orphans:
             row = Gtk.ListBoxRow()
-            lbl = Gtk.Label(label="Aucun orphelin détecté.")
+            lbl = Gtk.Label(label=tr("purge_no_orphans"))
             lbl.set_margin_top(12)
             lbl.set_margin_bottom(12)
             row.add(lbl)
@@ -132,7 +129,7 @@ class PurgePanel(Gtk.Box):
                 total += orphan.size
                 count += 1
         self.total_label.set_text(
-            f"Sélection : {count} runtime(s) — {flatpak.human_size(total)}"
+            tr("purge_selection", count=count, size=flatpak.human_size(total))
         )
         self.purge_btn.set_sensitive(count > 0)
 
@@ -157,12 +154,9 @@ class PurgePanel(Gtk.Box):
             modal=True,
             message_type=Gtk.MessageType.WARNING,
             buttons=Gtk.ButtonsType.OK_CANCEL,
-            text="Confirmer la purge",
+            text=tr("purge_confirm_title"),
         )
-        dialog.format_secondary_text(
-            f"{len(refs)} runtime(s) seront supprimés.\n"
-            "Seules les lignes cochées seront supprimées."
-        )
+        dialog.format_secondary_text(tr("purge_confirm_text", count=len(refs)))
         response = dialog.run()
         dialog.destroy()
         if response != Gtk.ResponseType.OK:
@@ -171,7 +165,7 @@ class PurgePanel(Gtk.Box):
         self.purge_btn.set_sensitive(False)
         self.refresh_btn.set_sensitive(False)
         self._log("")
-        self._log(f"→ Purge demandée ({len(refs)} ref(s) cochée(s))…")
+        self._log(tr("purge_log_start", count=len(refs)))
         threading.Thread(target=self._worker_purge, args=(refs,), daemon=True).start()
 
     def _worker_purge(self, refs: list[flatpak.Ref]) -> None:
