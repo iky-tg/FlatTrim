@@ -44,7 +44,7 @@ Dataclasses `Config`, `AutoUpdate`, `Purge` serialized to YAML in `~/.config/fla
 
 Detection via `/etc/os-release`. Mint integration: read/write `com.linuxmint.updates show-flatpak-updates` and `auto-update-flatpaks` via `gsettings`.
 
-`session_purges_unused()` detects that mintupdate runs `flatpak uninstall --unused -y` at each login (in `/usr/bin/mintupdate-launcher`). Orphans can therefore disappear without FlatTrim.
+`mint_purge_schedule()` detects when mintupdate runs `flatpak uninstall --unused -y`: at each login (`"login"`, in `/usr/bin/mintupdate-launcher`), or every day since mintupdate 7.1.6 (`"daily"`, in `session_automatic_upgrades.py`). `mint_purge_active()` also reads the settings: the daily purge only runs if Flatpaks or Cinnamon spices are updated automatically. Orphans can therefore disappear without FlatTrim.
 
 ### `launcher.py`
 

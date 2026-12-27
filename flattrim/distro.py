@@ -40,6 +40,7 @@ def is_ubuntu() -> bool:
 _MINT_SCHEMA = "com.linuxmint.updates"
 _MINT_KEY_SHOW = "show-flatpak-updates"
 _MINT_KEY_AUTO = "auto-update-flatpaks"
+_MINT_KEY_AUTO_SPICES = "auto-update-cinnamon-spices"
 
 
 def _gsettings_get(key: str) -> bool | None:
@@ -66,19 +67,39 @@ def _gsettings_set(key: str, value: bool) -> bool:
 
 
 _MINT_LAUNCHER = Path("/usr/bin/mintupdate-launcher")
+_MINT_SESSION_UPDATES = Path("/usr/lib/linuxmint/mintUpdate/session_automatic_upgrades.py")
 
 
-def session_purges_unused() -> bool:
-    """Vrai si mintupdate supprime lui-même les runtimes inutilisés à chaque
-    ouverture de session (`flatpak uninstall --unused -y` dans son lanceur,
-    sans réglage pour l'éviter)."""
+def _runs_unused_purge(script: Path) -> bool:
     try:
-        text = _MINT_LAUNCHER.read_text(encoding="utf-8", errors="replace")
+        text = script.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
     code = "\n".join(line for line in text.splitlines()
                      if not line.lstrip().startswith("#"))
     return "flatpak" in code and "--unused" in code
+
+
+def mint_purge_schedule() -> str:
+    """Quand mintupdate lance lui-même `flatpak uninstall --unused -y` :
+    "login" à chaque ouverture de session, sans réglage pour l'éviter ;
+    "daily" chaque jour, si ses mises à jour automatiques sont activées
+    (mintupdate 7.1.6 et suivants) ; "" s'il ne le fait pas."""
+    if _runs_unused_purge(_MINT_LAUNCHER):
+        return "login"
+    if _runs_unused_purge(_MINT_SESSION_UPDATES):
+        return "daily"
+    return ""
+
+
+def mint_purge_active() -> str:
+    """Comme `mint_purge_schedule`, mais "" si les réglages actuels empêchent
+    cette purge."""
+    schedule = mint_purge_schedule()
+    if schedule == "daily" and not (_gsettings_get(_MINT_KEY_AUTO)
+                                    or _gsettings_get(_MINT_KEY_AUTO_SPICES)):
+        return ""
+    return schedule
 
 
 def mint_flatpak_updates_enabled() -> bool | None:

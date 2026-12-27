@@ -72,14 +72,11 @@ class PurgePanel(Gtk.Box):
         self.removals_expander = Gtk.Expander(label=tr("purge_removals_title"))
         removals_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         removals_box.set_margin_top(6)
-        removals_hint = Gtk.Label()
-        hint = tr("purge_removals_hint")
-        if distro.session_purges_unused():
-            hint += " " + tr("purge_removals_mint")
-        removals_hint.set_markup(f"<small><i>{GLib.markup_escape_text(hint)}</i></small>")
-        removals_hint.set_xalign(0)
-        removals_hint.set_line_wrap(True)
-        removals_box.pack_start(removals_hint, False, False, 0)
+        self.removals_hint = Gtk.Label()
+        self.removals_hint.set_xalign(0)
+        self.removals_hint.set_line_wrap(True)
+        self._update_removals_hint()
+        removals_box.pack_start(self.removals_hint, False, False, 0)
         self.removals_label = Gtk.Label()
         self.removals_label.set_xalign(0)
         self.removals_label.set_yalign(0)
@@ -111,7 +108,15 @@ class PurgePanel(Gtk.Box):
             removals, oldest = None, None  # journal système illisible ou absent
         GLib.idle_add(self._show_removals, removals, oldest)
 
+    def _update_removals_hint(self) -> None:
+        hint = tr("purge_removals_hint")
+        schedule = distro.mint_purge_active()
+        if schedule:
+            hint += " " + tr(f"purge_removals_mint_{schedule}") + " " + tr("purge_removals_pin")
+        self.removals_hint.set_markup(f"<small><i>{GLib.markup_escape_text(hint)}</i></small>")
+
     def _show_removals(self, removals: list | None, oldest: datetime | None = None) -> bool:
+        self._update_removals_hint()  # les réglages de Mint ont pu changer
         if removals is None:
             title, text = tr("purge_removals_title"), tr("purge_removals_unavailable")
         else:
