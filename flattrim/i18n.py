@@ -146,6 +146,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_mint_hint": "If checked, mintupdate shows Flatpak updates and installs them automatically. If unchecked, only FlatTrim updates Flatpaks (via the button or the timer).",
         "cfg_mint_purge_login": "Checked or not, mintupdate removes unused runtimes each time you log in.",
         "cfg_mint_purge_daily": "mintupdate also removes unused runtimes every day when it updates Flatpaks or Cinnamon spices automatically.",
+        "cfg_mint_restart": "Restart mintupdate",
+        "cfg_mint_restart_tooltip": "mintupdate only reads this option when it starts",
+        "cfg_flash_mint_restarted": "mintupdate restarted.",
+        "cfg_flash_mint_not_running": "mintupdate is not running: it will read the option next time it starts.",
+        "cfg_flash_mint_busy": "mintupdate is checking for or installing updates. Try again when it is done.",
         "cfg_mint_other_distro": "On this distribution, there is no centralized Flatpak update manager. If you use GNOME Software or KDE Discover, check their settings manually.",
         "cfg_launchers_title": "Launchers",
         "cfg_check_menu": "Install launcher in applications menu",
@@ -168,8 +173,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_flash_launcher_menu_removed": "Menu launcher removed.",
         "cfg_flash_launcher_desktop_created": "Launcher created on desktop : {path}",
         "cfg_flash_launcher_desktop_removed": "Desktop launcher removed.",
-        "cfg_flash_mint_enabled": "Flatpak handling in mintupdate : enabled.",
-        "cfg_flash_mint_disabled": "Flatpak handling in mintupdate : disabled.",
+        "cfg_flash_mint_enabled": "Flatpak handling in mintupdate : enabled. Restart mintupdate to apply it now.",
+        "cfg_flash_mint_disabled": "Flatpak handling in mintupdate : disabled. Restart mintupdate to apply it now.",
         "cfg_flash_mint_error": "Unable to modify mintupdate setting.",
         "cfg_flash_language_changed": "Language changed. Restart to apply fully.",
         # Onglet Aide
@@ -202,7 +207,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_config": (
             "• Automatic update: updates your Flatpaks every day, week or month, at the chosen hour.\n"
             "• SDKs: these development tools are not offered for purge, unless you uncheck the option.\n"
-            "• Update Manager: on Linux Mint, chooses whether it also handles Flatpak updates.\n"
+            "• Update Manager: on Linux Mint, chooses whether it also handles Flatpak updates. Restart it to apply the change now.\n"
             "• Launchers and language: adds FlatTrim to the menu or the desktop, and changes the interface language after a restart."
         ),
         "help_license": "MIT License",
@@ -334,6 +339,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_mint_hint": "Si coché, mintupdate affiche les mises à jour Flatpak et les installe automatiquement. Si décoché, FlatTrim est seul à mettre à jour les Flatpak (via le bouton ou le timer).",
         "cfg_mint_purge_login": "Coché ou non, mintupdate supprime les runtimes inutilisés à chaque ouverture de session.",
         "cfg_mint_purge_daily": "mintupdate supprime aussi les runtimes inutilisés chaque jour quand il met à jour automatiquement les Flatpak ou les extensions Cinnamon.",
+        "cfg_mint_restart": "Redémarrer mintupdate",
+        "cfg_mint_restart_tooltip": "mintupdate ne lit cette option qu'à son démarrage",
+        "cfg_flash_mint_restarted": "mintupdate redémarré.",
+        "cfg_flash_mint_not_running": "mintupdate n'est pas lancé : il lira l'option à son prochain démarrage.",
+        "cfg_flash_mint_busy": "mintupdate cherche ou installe des mises à jour. Réessayez quand il aura fini.",
         "cfg_mint_other_distro": "Sur cette distribution, il n'y a pas de gestionnaire centralisé des mises à jour Flatpak. Si vous utilisez GNOME Software ou KDE Discover, vérifiez leurs réglages manuellement.",
         "cfg_launchers_title": "Lanceurs",
         "cfg_check_menu": "Installer le lanceur dans le menu des applications",
@@ -356,8 +366,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_flash_launcher_menu_removed": "Lanceur du menu retiré.",
         "cfg_flash_launcher_desktop_created": "Lanceur créé sur le bureau : {path}",
         "cfg_flash_launcher_desktop_removed": "Lanceur du bureau retiré.",
-        "cfg_flash_mint_enabled": "Gestion Flatpak dans mintupdate : activé.",
-        "cfg_flash_mint_disabled": "Gestion Flatpak dans mintupdate : désactivé.",
+        "cfg_flash_mint_enabled": "Gestion Flatpak dans mintupdate : activé. Redémarrez mintupdate pour l'appliquer tout de suite.",
+        "cfg_flash_mint_disabled": "Gestion Flatpak dans mintupdate : désactivé. Redémarrez mintupdate pour l'appliquer tout de suite.",
         "cfg_flash_mint_error": "Impossible de modifier le réglage mintupdate.",
         "cfg_flash_language_changed": "Langue changée. Redémarrez pour appliquer complètement.",
         # Onglet Aide
@@ -390,7 +400,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_config": (
             "• Mise à jour automatique : met à jour vos Flatpak chaque jour, semaine ou mois, à l'heure choisie.\n"
             "• SDK : ces outils de développement ne sont pas proposés à la purge, sauf si vous décochez l'option.\n"
-            "• Gestionnaire de mises à jour : sur Linux Mint, choisit s'il s'occupe aussi des mises à jour Flatpak.\n"
+            "• Gestionnaire de mises à jour : sur Linux Mint, choisit s'il s'occupe aussi des mises à jour Flatpak. Redémarrez-le pour appliquer le changement tout de suite.\n"
             "• Lanceurs et langue : ajoute FlatTrim au menu ou au bureau, et change la langue de l'interface après un redémarrage."
         ),
         "help_license": "Licence MIT",

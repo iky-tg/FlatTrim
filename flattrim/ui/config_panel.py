@@ -4,13 +4,14 @@ from __future__ import annotations
 import pathlib
 
 import subprocess
+import threading
 
 import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
 
-from flattrim import config, distro, launcher, timer  # noqa: E402
+from flattrim import config, distro, launcher, mintupdate, timer  # noqa: E402
 from flattrim.i18n import tr
 
 
@@ -96,7 +97,13 @@ class ConfigPanel(Gtk.Box):
             current = distro.mint_flatpak_updates_enabled()
             self.check_mintupdate.set_active(bool(current))
             self.check_mintupdate.connect("toggled", self._on_mintupdate_toggled)
-            box_mint.pack_start(self.check_mintupdate, False, False, 0)
+            row_mint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            row_mint.pack_start(self.check_mintupdate, True, True, 0)
+            self.btn_mint_restart = Gtk.Button(label=tr("cfg_mint_restart"))
+            self.btn_mint_restart.set_tooltip_text(tr("cfg_mint_restart_tooltip"))
+            self.btn_mint_restart.connect("clicked", self._on_mint_restart_clicked)
+            row_mint.pack_end(self.btn_mint_restart, False, False, 0)
+            box_mint.pack_start(row_mint, False, False, 0)
             hint = Gtk.Label()
             text = tr("cfg_mint_hint")
             schedule = distro.mint_purge_schedule()
@@ -369,6 +376,28 @@ class ConfigPanel(Gtk.Box):
         except Exception as e:  # noqa: BLE001
             self._flash(tr("cfg_flash_error", error=str(e)), is_error=True)
             self._set_active_silently(btn, not btn.get_active())
+
+    def _on_mint_restart_clicked(self, _btn: Gtk.Button) -> None:
+        self.btn_mint_restart.set_sensitive(False)
+        threading.Thread(target=self._worker_mint_restart, daemon=True).start()
+
+    def _worker_mint_restart(self) -> None:
+        error = False
+        try:
+            mintupdate.restart()
+            message = tr("cfg_flash_mint_restarted")
+        except mintupdate.NotRunning:
+            message = tr("cfg_flash_mint_not_running")
+        except mintupdate.Busy:
+            message, error = tr("cfg_flash_mint_busy"), True
+        except Exception as e:  # noqa: BLE001
+            message, error = tr("cfg_flash_error", error=str(e)), True
+        GLib.idle_add(self._mint_restart_done, message, error)
+
+    def _mint_restart_done(self, message: str, error: bool) -> bool:
+        self.btn_mint_restart.set_sensitive(True)
+        self._flash(message, is_error=error)
+        return False
 
     def _on_mintupdate_toggled(self, btn: Gtk.CheckButton) -> None:
         if self._building or self.check_mintupdate is None:

@@ -43,6 +43,7 @@ jobs:
           python3 -c "import flattrim.flatpak; print('flattrim.flatpak OK')"
           python3 -c "import flattrim.config; print('flattrim.config OK')"
           python3 -c "import flattrim.distro; print('flattrim.distro OK')"
+          python3 -c "import flattrim.mintupdate; print('flattrim.mintupdate OK')"
           python3 -c "import flattrim.launcher; print('flattrim.launcher OK')"
           python3 -c "import flattrim.timer; print('flattrim.timer OK')"
           python3 -c "import flattrim.ui.app; print('flattrim.ui.app OK')"
