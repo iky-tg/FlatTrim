@@ -33,8 +33,8 @@ FlatTrim is a lightweight GTK3 application that helps you keep control over your
 
 - **Dashboard**: hierarchical list of apps and runtimes with size and version. Orphan runtimes are highlighted in red. Double-click on a row to see `flatpak info` details.
 - **Update**: "Check for updates" button, list with checkboxes, "Update selected" button, "Update all" button, and "Refresh metadata" button (`flatpak update --appstream`). Real-time log.
-- **Safe purge**: list of orphan runtimes with checkboxes. The actual purge uses `flatpak uninstall --unused`, which lets Flatpak decide what is truly unused.
-- **Protection**: pin runtimes with `flatpak mask` so they are neither purged nor updated. Useful for packages needed by apps installed outside Flatpak (e.g. via APT).
+- **Safe purge**: list of orphan runtimes with checkboxes. The list is the one Flatpak itself considers unused, and only the checked rows are removed.
+- **Protection**: protect runtimes with `flatpak pin` (never purged) and `flatpak mask` (never updated). Useful for packages needed by apps installed outside Flatpak (e.g. via APT).
 - **Automation**: generates a systemd user timer to update Flatpak at your chosen frequency (daily, weekly, monthly).
 - **System integration**: install/uninstall launchers (application menu and desktop). On Linux Mint, can disable Flatpak update handling in the Update Manager.
 - **Configuration**: YAML file in `~/.config/flattrim/flattrim.yaml`.
@@ -73,7 +73,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
 1. **Dashboard**: click "Refresh" to scan your Flatpaks. Double-click a row for details.
 2. **Update**: click "Check for updates", select the ones you want, then "Update selected" (or "Update all"). Use "Refresh metadata" if no updates are detected.
 3. **Purge**: check the orphans to remove, then click "Purge selection". You can verify the total first.
-4. **Protection**: pin/unpin runtimes with `flatpak mask`.
+4. **Protection**: protect or unprotect runtimes.
 5. **Configuration**: enable the systemd timer for automatic updates, install launchers, adjust purge preferences, change the interface language (Auto / Français / English — restart required).
 
 ## Project structure

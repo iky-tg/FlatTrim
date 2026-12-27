@@ -23,8 +23,6 @@ class PinsPanel(Gtk.Box):
         self.set_margin_start(10)
         self.set_margin_end(10)
 
-        self._masked: list[str] = []
-
         # En-tête
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         title = Gtk.Label()
@@ -77,16 +75,14 @@ class PinsPanel(Gtk.Box):
 
     def _worker_refresh(self) -> None:
         try:
-            masked = flatpak._list_masked_patterns()
             all_runtimes = flatpak.list_all()
             runtimes = [r for r in all_runtimes if r.kind == "runtime"]
-            GLib.idle_add(self._render, masked, runtimes)
+            protection = flatpak.list_protection(runtimes)
+            GLib.idle_add(self._render, protection, runtimes)
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
 
-    def _render(self, masked: list[str], runtimes: list[flatpak.Ref]) -> bool:
-        self._masked = masked
-
+    def _render(self, protection: dict[tuple[str, str], str], runtimes: list[flatpak.Ref]) -> bool:
         for child in self.listbox.get_children():
             self.listbox.remove(child)
 
@@ -100,10 +96,11 @@ class PinsPanel(Gtk.Box):
                 row = Gtk.ListBoxRow()
                 hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
 
-                is_pinned = flatpak.is_masked(rt.ref, masked)
+                state = protection.get((rt.ref, rt.installation), "")
+                is_pinned = bool(state)
                 toggle = Gtk.ToggleButton()
                 toggle.set_active(is_pinned)
-                toggle.connect("toggled", self._on_toggle_pin, rt.ref, toggle)
+                toggle.connect("toggled", self._on_toggle_pin, rt, toggle)
                 self._update_toggle_label(toggle, is_pinned)
 
                 lbl = Gtk.Label()
@@ -119,6 +116,12 @@ class PinsPanel(Gtk.Box):
                 hbox.pack_start(toggle, False, False, 0)
                 hbox.pack_start(lbl, True, True, 0)
                 hbox.pack_end(size_lbl, False, False, 0)
+                if state == "purge":
+                    note = Gtk.Label()
+                    note.set_markup(
+                        f"<small><i>{GLib.markup_escape_text(tr('pins_purge_only'))}</i></small>"
+                    )
+                    hbox.pack_end(note, False, False, 0)
                 row.add(hbox)
                 self.listbox.add(row)
 
@@ -134,15 +137,15 @@ class PinsPanel(Gtk.Box):
             toggle.set_label(tr("pins_btn_pin"))
             toggle.set_tooltip_text(tr("pins_tooltip_pin"))
 
-    def _on_toggle_pin(self, toggle: Gtk.ToggleButton, ref: str, _t: Gtk.ToggleButton) -> None:
+    def _on_toggle_pin(self, toggle: Gtk.ToggleButton, rt: flatpak.Ref, _t: Gtk.ToggleButton) -> None:
         want_pinned = toggle.get_active()
         try:
             if want_pinned:
-                flatpak.mask(ref)
-                self._log(tr("pins_log_pinned", ref=ref))
+                flatpak.protect(rt)
+                self._log(tr("pins_log_pinned", ref=rt.ref))
             else:
-                flatpak.unmask(ref)
-                self._log(tr("pins_log_unpinned", ref=ref))
+                flatpak.unprotect(rt)
+                self._log(tr("pins_log_unpinned", ref=rt.ref))
             self._update_toggle_label(toggle, want_pinned)
             self.refresh_async()
         except flatpak.AuthCancelled:

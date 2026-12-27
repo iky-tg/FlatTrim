@@ -18,9 +18,9 @@
 - **Langage** : Python 3.12 (Python système d'Ubuntu 24.04 / Mint 22.3)
 - **UI** : GTK3 via PyGObject (`python3-gi`, `gir1.2-gtk-3.0`)
 - **Config** : YAML (`python3-yaml`)
-- **Interaction Flatpak** : `subprocess` + commandes officielles (`flatpak list`, `update`, `uninstall`, `mask`)
+- **Interaction Flatpak** : `subprocess` + commandes officielles (`flatpak list`, `update`, `uninstall`, `pin`, `mask`)
 - **Automatisation** : timer systemd user généré par l'app
-- **CI** : GitHub Actions (workflow `ci.yaml` — smoke test des imports sur Python système)
+- **CI** : GitHub Actions (workflow `ci.yaml` — smoke test des imports et tests unitaires sur Python système)
 
 ## Historique technique important
 
@@ -28,7 +28,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 
 ## Structure du code
 
-- `flattrim/flatpak.py` — Parsing `flatpak list`, détection des orphelins, épinglage (`mask`/`unmask`), gestion des annulations d'authentification.
+- `flattrim/flatpak.py` — Parsing `flatpak list`, détection des orphelins, protection (`protect`/`unprotect`), gestion des annulations d'authentification.
 - `flattrim/config.py` — Lecture/écriture du fichier YAML dans `~/.config/flattrim/`.
 - `flattrim/distro.py` — Détection de la distribution, intégration `mintupdate` (Linux Mint uniquement).
 - `flattrim/launcher.py` — Création des fichiers `.desktop` (menu + bureau).
@@ -37,9 +37,9 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 
 ## Décisions de conception clés
 
-1. **Détection des orphelins** : on combine (a) les runtimes référencés par les apps via `flatpak list --app`, (b) les extensions déclarées par chaque app via `flatpak info --show-extensions <app>`, (c) les motifs épinglés via `flatpak mask`. Tout ce qui reste est orphelin candidat.
-2. **Purge** : on **n'exécute jamais** `flatpak uninstall <ref>` ref par ref. On utilise toujours `flatpak uninstall --unused -y` pour laisser flatpak décider lui-même de ce qui est réellement inutilisé. C'est la seule méthode sûre (documentée dans la spec).
-3. **Protection (épinglage)** : utilise `flatpak mask` officiel. Un paquet épinglé n'est ni purgé ni mis à jour.
+1. **Détection des orphelins** : c'est flatpak qui décide. FlatTrim lance `flatpak uninstall --unused` sans `-y` et sans entrée standard : flatpak affiche sa liste, puis répond lui-même « non ». Les SDK et les refs masquées sont retirés de cette liste.
+2. **Purge** : recalculer la liste des inutilisés, puis lancer `flatpak uninstall --no-related <refs>` sur les refs cochées qui y figurent encore. Ne jamais lancer `--unused -y`, qui ignore la sélection de l'utilisateur.
+3. **Protection (épinglage)** : `flatpak pin` empêche la purge, `flatpak mask` empêche les mises à jour. FlatTrim pose les deux. `mask` seul ne protège **pas** de `--unused`.
 4. **SDK protégés par défaut** : les runtimes dont l'ID finit par `.Sdk` ne sont jamais proposés à la purge (ce sont des outils de développement).
 5. **Annulations d'authentification** : interceptées par `_is_auth_cancelled()` dans `flatpak.py` et traitées comme des non-événements (lève `AuthCancelled`, géré silencieusement dans l'UI).
 
@@ -60,7 +60,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 - **Packaging `.deb`** et/ou **AppImage** pour distribuer FlatTrim sans dépendances Python.
 - **Historique SQLite** des purges et mises à jour (date, refs concernées, espace libéré).
 - **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
-- **Tests unitaires** pour `parse_size`, `find_orphans`, `_is_auth_cancelled`.
+- **Tests unitaires** pour `parse_size` et `_is_auth_cancelled`.
 
 ## Ajouter une chaîne traduite
 
@@ -84,7 +84,6 @@ Si une chaîne est en dur, elle s'affichera dans la langue dans laquelle elle a 
 - Notifications desktop (libnotify) à la fin des mises à jour
 - Support Ubuntu/GNOME Software pour la désactivation des MAJ Flatpak
 - Support Fedora / Arch / openSUSE pour la désactivation des MAJ Flatpak
-- Tests unitaires (la CI actuelle ne fait qu'un smoke test)
 
 ## Licence
 
