@@ -9,6 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
+from flattrim import flatpak  # noqa: E402
 from flattrim.ui.widgets import make_log_view  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 
@@ -138,47 +139,21 @@ class UpdatePanel(Gtk.Box):
 
     def _worker_check(self) -> None:
         try:
-            proc = subprocess.run(
-                ["flatpak", "remote-ls", "--updates", "--columns=ref,version"],
-                capture_output=True, text=True,
-                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
-            )
-            remote = {}
-            for line in proc.stdout.splitlines():
-                line = line.strip()
-                if not line or line.startswith("Ref"):
-                    continue
-                parts = line.split("\t")
-                if len(parts) >= 2:
-                    remote[parts[0]] = parts[1]
-
-            proc2 = subprocess.run(
-                ["flatpak", "list", "--columns=ref,version"],
-                capture_output=True, text=True,
-                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
-            )
-            local = {}
-            for line in proc2.stdout.splitlines():
-                line = line.strip()
-                if not line or line.startswith("Ref"):
-                    continue
-                parts = line.split("\t")
-                if len(parts) >= 2:
-                    ref = parts[0]
-                    if ref.startswith("app/"):
-                        ref = ref[4:]
-                    elif ref.startswith("runtime/"):
-                        ref = ref[8:]
-                    local[ref] = parts[1]
-
-            updates = []
-            for ref, v_remote in remote.items():
-                key = ref[4:] if ref.startswith("app/") else (ref[8:] if ref.startswith("runtime/") else ref)
-                updates.append((ref, local.get(key, "?"), v_remote))
-            GLib.idle_add(self._render_updates, updates)
+            updates, error = flatpak.list_updates()
         except Exception as e:  # noqa: BLE001
-            GLib.idle_add(self._log, f"Erreur : {e}")
-            GLib.idle_add(self.check_btn.set_sensitive, True)
+            updates, error = [], str(e) or type(e).__name__
+        if error:
+            GLib.idle_add(self._log, tr("cfg_flash_error", error=error))
+        if error and not updates:
+            GLib.idle_add(self._check_failed)
+        else:
+            GLib.idle_add(self._render_updates, updates)
+
+    def _check_failed(self) -> bool:
+        """Vérification impossible : garder la liste, ne pas afficher « À jour »."""
+        self.status_label.set_text(tr("upd_status_check_failed"))
+        self.check_btn.set_sensitive(True)
+        return False
 
     def _render_updates(self, updates: list[tuple[str, str, str]]) -> bool:
         for child in self.listbox.get_children():

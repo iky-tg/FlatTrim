@@ -15,6 +15,7 @@ class Ref:
     branch: str
     size: int
     kind: str  # "app" | "runtime"
+    installation: str = "system"  # "system" | "user" | nom personnalisé
 
 
 @dataclass
@@ -44,6 +45,9 @@ def _is_auth_cancelled(proc) -> bool:
     return any(m in out for m in markers)
 
 
+_ENV = {"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"}
+
+
 def _run(*args: str) -> str:
     """Exécute flatpak avec locale C.UTF-8 et retourne stdout.
     Lève AuthCancelled si l'utilisateur annule l'authentification."""
@@ -51,7 +55,7 @@ def _run(*args: str) -> str:
         ["flatpak", *args],
         capture_output=True,
         text=True,
-        env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+        env=_ENV,
     )
     if proc.returncode != 0:
         if _is_auth_cancelled(proc):
@@ -92,7 +96,7 @@ def _split_ref(ref: str) -> tuple[str, str, str]:
 
 
 def _parse_list(output: str) -> list[Ref]:
-    """Parse une sortie 'ref<TAB>size' (avec en-tête éventuel)."""
+    """Parse une sortie 'ref<TAB>size<TAB>installation' (en-tête éventuel)."""
     refs = []
     lines = output.splitlines()
     if lines and lines[0].startswith("Ref"):
@@ -106,70 +110,144 @@ def _parse_list(output: str) -> list[Ref]:
         ref, size_s = parts[0], parts[1]
         rid, arch, branch = _split_ref(ref)
         refs.append(Ref(ref=ref, id=rid, arch=arch, branch=branch,
-                        size=parse_size(size_s), kind=""))
+                        size=parse_size(size_s), kind="",
+                        installation=(parts[2].strip() if len(parts) > 2 else "")
+                        or "system"))
     return refs
 
 
 def list_all() -> list[Ref]:
     """Liste toutes les refs : 2 appels séparés pour tagger le kind fiable."""
-    apps = _parse_list(_run("list", "--app", "--columns=ref,size"))
+    apps = _parse_list(_run("list", "--app", "--columns=ref,size,installation"))
     for a in apps:
         a.kind = "app"
-    runtimes = _parse_list(_run("list", "--runtime", "--columns=ref,size"))
+    runtimes = _parse_list(_run("list", "--runtime", "--columns=ref,size,installation"))
     for r in runtimes:
         r.kind = "runtime"
     return apps + runtimes
 
 
-def _list_app_runtimes() -> list[str]:
-    """Retourne les refs de runtimes utilisés par au moins une app."""
-    out = _run("list", "--app", "--columns=runtime")
-    seen = set()
-    result = []
-    for line in out.splitlines():
-        line = line.strip().removeprefix("runtime/")
-        if not line or line == "Runtime" or line in seen:
+def _installation_flag(installation: str) -> str:
+    """Option flatpak qui cible une installation précise."""
+    if installation in ("system", "user"):
+        return f"--{installation}"
+    return f"--installation={installation}"
+
+
+# Ligne de transaction : " 1.<TAB>   <TAB>ID<TAB>arch<TAB>branche<TAB>r"
+# (la colonne arch n'apparaît qu'avec --arch)
+_OP_RE = re.compile(r"^\s*\d+\.\s*\t")
+
+
+def _parse_unused(output: str) -> set[tuple[str, str]]:
+    """Extrait les couples (id, branche) du tableau affiché par
+    `flatpak uninstall --unused` avant la demande de confirmation."""
+    result = set()
+    for line in output.splitlines():
+        if not _OP_RE.match(line):
             continue
-        seen.add(line)
-        result.append(line)
+        cells = [c.strip() for c in line.split("\t")[1:]]
+        cells = [c for c in cells if c]
+        if len(cells) >= 3 and cells[-1] == "r":
+            result.add((cells[0], cells[-2]))
     return result
 
 
-def _list_extensions(runtime_ref: str) -> list[str]:
-    """Parse `flatpak info --show-extensions <ref>`."""
-    try:
-        out = _run("info", "--show-extensions", runtime_ref)
-    except RuntimeError:
-        return []
-    result = []
-    for line in out.splitlines():
-        line = line.strip()
-        if not line.startswith("Extension: "):
-            continue
-        ref = line.removeprefix("Extension: ").removeprefix("runtime/")
-        result.append(ref)
-    return result
+def _query_unused(installation: str, arch: str) -> set[tuple[str, str]]:
+    """Demande à flatpak ce que `--unused` supprimerait, sans rien supprimer.
+
+    Sans `-y` et sans entrée standard, flatpak affiche la liste puis répond
+    lui-même « non » à la confirmation (code retour 1)."""
+    proc = subprocess.run(
+        ["flatpak", "uninstall", "--unused", "--no-related",
+         _installation_flag(installation), f"--arch={arch}"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        env=_ENV,
+    )
+    unused = _parse_unused(proc.stdout)
+    if unused:
+        return unused
+    if proc.returncode == 0:
+        return set()
+    # Échec, ou format de sortie inconnu : ne pas faire croire qu'il n'y a rien.
+    raise RuntimeError(
+        f"flatpak uninstall --unused: {(proc.stderr or proc.stdout).strip()}"
+    )
 
 
-def _list_masked_patterns() -> list[str]:
-    """Retourne la liste des motifs épinglés via `flatpak mask`."""
-    try:
-        out = _run("mask")
-    except RuntimeError:
-        return []
+def list_unused(runtimes: list[Ref]) -> list[Ref]:
+    """Retourne les runtimes que flatpak juge inutilisés."""
+    targets = sorted({(r.installation, r.arch) for r in runtimes})
+    unused = {t: _query_unused(*t) for t in targets}
+    return [r for r in runtimes
+            if (r.id, r.branch) in unused[(r.installation, r.arch)]]
+
+
+def uninstall_commands(refs: list[Ref]) -> list[list[str]]:
+    """Commandes qui suppriment exactement `refs`, une par installation.
+
+    `--no-related` évite d'emporter des extensions que l'utilisateur
+    n'a pas cochées."""
+    by_installation: dict[str, list[str]] = {}
+    for r in refs:
+        by_installation.setdefault(r.installation, []).append(f"runtime/{r.ref}")
+    return [
+        ["flatpak", "uninstall", "-y", "--no-related", _installation_flag(inst), *names]
+        for inst, names in by_installation.items()
+    ]
+
+
+def _patterns(command: str, installation: str) -> list[str]:
+    """Motifs enregistrés par `flatpak mask` ou `flatpak pin`."""
+    out = _run(command, _installation_flag(installation))
     return [line.strip() for line in out.splitlines() if line.strip()]
 
 
-def mask(ref: str) -> None:
-    """Épingle une ref (protégée de la purge et des MAJ).
-    Lève AuthCancelled si l'utilisateur annule l'authentification."""
-    _run("mask", ref)
+def list_masked_patterns(refs: list[Ref]) -> list[str]:
+    """Motifs masqués dans toutes les installations concernées par `refs`."""
+    result: list[str] = []
+    for inst in sorted({"system"} | {r.installation for r in refs}):
+        result += _patterns("mask", inst)
+    return result
 
 
-def unmask(ref: str) -> None:
-    """Retire l'épinglage d'une ref.
+def protect(r: Ref) -> None:
+    """Protège un runtime : `pin` contre la purge, `mask` contre les MAJ.
     Lève AuthCancelled si l'utilisateur annule l'authentification."""
-    _run("mask", "--remove", ref)
+    flag = _installation_flag(r.installation)
+    pattern = f"runtime/{r.ref}"
+    already_pinned = pattern in _patterns("pin", r.installation)
+    if not already_pinned:
+        _run("pin", flag, pattern)
+    try:
+        _run("mask", flag, r.ref)
+    except (AuthCancelled, RuntimeError):
+        if not already_pinned:
+            try:
+                _run("pin", flag, "--remove", pattern)
+            except (AuthCancelled, RuntimeError):
+                pass  # reste épinglé : sans danger
+        raise
+
+
+def unprotect(r: Ref) -> None:
+    """Retire la protection posée par `protect`.
+    Lève AuthCancelled si l'utilisateur annule l'authentification."""
+    # Les anciennes versions masquaient toujours dans l'installation système.
+    found = False
+    for inst in sorted({"system", r.installation}):
+        if r.ref in _patterns("mask", inst):
+            _run("mask", _installation_flag(inst), "--remove", r.ref)
+            found = True
+    if not found:
+        raise RuntimeError(f"flatpak mask: no exact pattern for {r.ref}")
+    flag = _installation_flag(r.installation)
+    pins = _patterns("pin", r.installation)
+    for pattern in (r.ref, f"runtime/{r.ref}"):
+        if pattern in pins:
+            _run("pin", flag, "--remove", pattern)
 
 
 def is_masked(ref: str, patterns: list[str]) -> bool:
@@ -183,110 +261,25 @@ def is_masked(ref: str, patterns: list[str]) -> bool:
     return False
 
 
-def _list_all_referenced_extensions() -> set[str]:
-    """Parcourt chaque app installée et collecte toutes les extensions
-    qu'elle déclare via `flatpak info --show-extensions <app>`.
-    Retourne l'ensemble des refs d'extensions référencées (sans préfixe runtime/)."""
-    try:
-        apps_out = _run("list", "--app", "--columns=application")
-    except RuntimeError:
-        return set()
-
-    referenced: set[str] = set()
-    for line in apps_out.splitlines():
-        line = line.strip()
-        if not line or line == "Application ID":
-            continue
-        try:
-            out = _run("info", "--show-extensions", line)
-        except RuntimeError:
-            continue
-        for eline in out.splitlines():
-            eline = eline.strip()
-            if not eline.startswith("Extension: "):
-                continue
-            ext = eline.removeprefix("Extension: ").removeprefix("runtime/")
-            referenced.add(ext)
-    return referenced
-
-
-def _list_apps_using_extension(ref: str) -> list[str]:
-    """Parse `flatpak info <ref>` et retourne la liste des applications
-    qui utilisent cette extension (section 'Applications using the extension')."""
-    try:
-        out = _run("info", ref)
-    except RuntimeError:
-        return []
-    apps = []
-    in_section = False
-    for line in out.splitlines():
-        stripped = line.strip()
-        if stripped.startswith("Applications using the extension"):
-            in_section = True
-            continue
-        if in_section:
-            if not stripped:
-                # fin de section
-                if apps:
-                    break
-                continue
-            # Les apps sont indentées (3 espaces minimum)
-            if line.startswith("   ") and not line.startswith("      "):
-                apps.append(stripped)
-    return apps
-
-
 def find_orphans(keep_dev_tools: bool = True) -> Usage:
-    """Construit le graphe de dépendances et calcule les orphelins."""
+    """Liste les refs installées et les orphelins proposés à la purge.
+
+    Orphelin = jugé inutilisé par flatpak, non protégé, et pas un SDK
+    (si keep_dev_tools)."""
     all_refs = list_all()
-    app_runtimes = _list_app_runtimes()
-
-    used: set[str] = set(app_runtimes)
-    visited: set[str] = set()
-    stack = list(app_runtimes)
-    while stack:
-        cur = stack.pop()
-        if cur in visited:
+    u = Usage(
+        apps=[r for r in all_refs if r.kind == "app"],
+        runtimes=[r for r in all_refs if r.kind == "runtime"],
+        total_bytes=sum(r.size for r in all_refs),
+    )
+    masked = list_masked_patterns(u.runtimes)
+    for r in list_unused(u.runtimes):
+        if keep_dev_tools and r.id.endswith(".Sdk"):
             continue
-        visited.add(cur)
-        for ext in _list_extensions(cur):
-            if ext not in used:
-                used.add(ext)
-                stack.append(ext)
-
-    # Addons d'apps installées → considérés utilisés
-    app_ids = {r.id for r in all_refs if r.kind == "app"}
-    for r in all_refs:
-        if r.kind != "runtime" or r.ref in used:
+        if is_masked(r.ref, masked):
             continue
-        for app_id in app_ids:
-            if r.id.startswith(app_id + "."):
-                used.add(r.ref)
-                break
-
-    # Vérification supplémentaire : parcourir toutes les apps installées
-    # et récupérer leurs extensions déclarées. Tout ce qui est référencé
-    # par au moins une app est marqué "utilisé".
-    referenced_by_apps = _list_all_referenced_extensions()
-    for ref in referenced_by_apps:
-        used.add(ref)
-
-    masked_patterns = _list_masked_patterns()
-
-    u = Usage()
-    for r in all_refs:
-        u.total_bytes += r.size
-        if r.kind == "app":
-            u.apps.append(r)
-        elif r.kind == "runtime":
-            u.runtimes.append(r)
-            if r.ref not in used:
-                if keep_dev_tools and r.id.endswith(".Sdk"):
-                    continue
-                if is_masked(r.ref, masked_patterns):
-                    continue
-                u.orphans.append(r)
-                u.orphan_bytes += r.size
+        u.orphans.append(r)
+        u.orphan_bytes += r.size
     return u
 
 
@@ -302,20 +295,39 @@ def human_size(b: int) -> str:
     return f"{n:.1f} {'KMGTP'[exp - 1]}o"
 
 
-def count_available_updates() -> int:
-    """Retourne le nombre de mises à jour disponibles (apps + runtimes).
+def _parse_versions(output: str) -> dict[str, str]:
+    """Parse 'ref<TAB>version'. La version est vide pour beaucoup de runtimes."""
+    result = {}
+    for line in output.splitlines():
+        ref, _, version = line.partition("\t")
+        ref = ref.strip()
+        if ref and ref != "Ref":
+            result[ref] = version.strip()
+    return result
 
-    Retourne 0 en cas d'erreur (flatpak absent, réseau coupé, etc.).
-    """
-    try:
-        proc = subprocess.run(
-            ["flatpak", "remote-ls", "--updates", "--columns=ref"],
-            capture_output=True,
-            text=True,
-            env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
-        )
-    except Exception:  # noqa: BLE001
-        return 0
+
+def list_updates() -> tuple[list[tuple[str, str, str]], str]:
+    """Retourne ([(ref, version installée, version disponible)], erreur).
+
+    `erreur` est vide si la vérification a réussi. Elle peut accompagner une
+    liste partielle, par exemple quand un seul dépôt est injoignable."""
+    proc = subprocess.run(
+        ["flatpak", "remote-ls", "--updates", "--columns=ref,version"],
+        capture_output=True, text=True, env=_ENV,
+    )
+    error = ""
     if proc.returncode != 0:
-        return 0
-    return sum(1 for line in proc.stdout.splitlines() if line.strip())
+        error = proc.stderr.strip() or f"code {proc.returncode}"
+    remote = _parse_versions(proc.stdout)
+    local = {
+        ref.removeprefix("app/").removeprefix("runtime/"): version
+        for ref, version in _parse_versions(
+            _run("list", "--columns=ref,version")).items()
+    }
+    updates = [
+        (ref,
+         local.get(ref.removeprefix("app/").removeprefix("runtime/")) or "?",
+         version or "?")
+        for ref, version in remote.items()
+    ]
+    return updates, error

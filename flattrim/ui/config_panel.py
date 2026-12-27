@@ -8,7 +8,7 @@ import subprocess
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GdkPixbuf, Gtk  # noqa: E402
+from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
 
 from flattrim import config, distro, launcher, timer  # noqa: E402
 from flattrim.i18n import tr
@@ -258,10 +258,10 @@ class ConfigPanel(Gtk.Box):
 
     def _flash(self, msg: str, is_error: bool = False) -> None:
         self.info_label.set_markup(
-            f"<span color='{'red' if is_error else 'green'}'>{msg}</span>"
+            f"<span color='{'red' if is_error else 'green'}'>"
+            f"{GLib.markup_escape_text(msg)}</span>"
         )
         # Effacer après 5 s
-        from gi.repository import GLib
         GLib.timeout_add_seconds(5, lambda: (self.info_label.set_text(""), False)[1])
 
     # ---------------------------------------------------------------- callbacks
@@ -280,11 +280,29 @@ class ConfigPanel(Gtk.Box):
             self._flash(tr("cfg_flash_timer_updated") if enabled else tr("cfg_flash_timer_disabled"))
         except subprocess.CalledProcessError as e:
             self._flash(tr("cfg_flash_timer_error", error=str(e.stderr or e)), is_error=True)
-            btn.set_active(not enabled)  # rollback
+            self._rollback_auto(btn, not enabled)
         except Exception as e:  # noqa: BLE001
             self._flash(tr("cfg_flash_error", error=str(e)), is_error=True)
-            btn.set_active(not enabled)
+            self._rollback_auto(btn, not enabled)
         self._update_timer_status()
+
+    def _rollback_auto(self, btn: Gtk.CheckButton, previous: bool) -> None:
+        """Après un échec, aligne la case et la config sur l'état réel du timer."""
+        try:
+            state = timer.is_active()
+        except Exception:  # noqa: BLE001
+            state = previous
+        self.cfg.auto_update.enabled = state
+        config.save(self.cfg)
+        self._set_active_silently(btn, state)
+
+    def _set_active_silently(self, btn: Gtk.CheckButton, active: bool) -> None:
+        """Change une case sans relancer son callback (sinon boucle sans fin)."""
+        self._building = True
+        try:
+            btn.set_active(active)
+        finally:
+            self._building = False
 
     def _on_schedule_changed(self, combo: Gtk.ComboBoxText) -> None:
         if self._building:
@@ -329,7 +347,7 @@ class ConfigPanel(Gtk.Box):
                 self._flash(tr("cfg_flash_launcher_menu_removed"))
         except Exception as e:  # noqa: BLE001
             self._flash(tr("cfg_flash_error", error=str(e)), is_error=True)
-            btn.set_active(not btn.get_active())
+            self._set_active_silently(btn, not btn.get_active())
 
     def _on_desktop_toggled(self, btn: Gtk.CheckButton) -> None:
         if self._building:
@@ -343,7 +361,7 @@ class ConfigPanel(Gtk.Box):
                 self._flash(tr("cfg_flash_launcher_desktop_removed"))
         except Exception as e:  # noqa: BLE001
             self._flash(tr("cfg_flash_error", error=str(e)), is_error=True)
-            btn.set_active(not btn.get_active())
+            self._set_active_silently(btn, not btn.get_active())
 
     def _on_mintupdate_toggled(self, btn: Gtk.CheckButton) -> None:
         if self._building or self.check_mintupdate is None:
@@ -355,5 +373,5 @@ class ConfigPanel(Gtk.Box):
             self._flash(tr("cfg_flash_mint_enabled" if want_enabled else "cfg_flash_mint_disabled"))
         else:
             self._flash(tr("cfg_flash_mint_error"), is_error=True)
-            btn.set_active(not want_enabled)
+            self._set_active_silently(btn, not want_enabled)
 

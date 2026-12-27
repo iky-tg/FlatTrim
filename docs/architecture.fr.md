@@ -21,22 +21,17 @@ Le cœur du projet. Gère toutes les interactions avec `flatpak` via `subprocess
 
 **Fonctions principales** :
 - `list_all()` — liste apps + runtimes avec taille (deux appels séparés).
-- `find_orphans(keep_dev_tools=True)` — construit le graphe de dépendances et retourne un `Usage`.
-- `mask(ref)` / `unmask(ref)` — épinglage via `flatpak mask`.
-- `_list_masked_patterns()` — liste les motifs épinglés.
-- `_list_all_referenced_extensions()` — parcourt chaque app et collecte ses extensions déclarées.
+- `find_orphans(keep_dev_tools=True)` — retourne un `Usage` avec les orphelins proposés à la purge.
+- `list_unused(runtimes)` — runtimes que flatpak juge inutilisés, par installation et architecture.
+- `uninstall_commands(refs)` — commandes qui suppriment exactement ces refs.
+- `protect(ref)` / `unprotect(ref)` — `flatpak pin` (purge) + `flatpak mask` (mises à jour).
+- `list_updates()` — mises à jour disponibles, et l'erreur si la vérification a échoué.
 
-**Détection des orphelins (algorithme)** :
+**Détection des orphelins** :
 
 ```
-used = set()
-used |= runtimes référencés par les apps (flatpak list --app)
-used |= extensions déclarées par chaque app (flatpak info --show-extensions <app>)
-used |= addons d'apps installées (ex: PeaZip.Addon pour PeaZip)
-used |= refs épinglées (flatpak mask)
-
-orphelins = runtimes - used
-orphelins -= SDK (si keep_dev_tools)
+inutilisés = liste affichée par `flatpak uninstall --unused` (sans -y ni entrée standard : rien n'est supprimé)
+orphelins  = inutilisés - refs masquées - SDK (si keep_dev_tools)
 ```
 
 **Gestion des annulations** : `_is_auth_cancelled()` détecte les messages « cancelled », « authentication failed », etc. et lève `AuthCancelled` au lieu de `RuntimeError`.
@@ -67,7 +62,7 @@ Chaque onglet est une sous-classe de `Gtk.Box` :
 | `ui/dashboard.py` | `Dashboard(Gtk.Box)` | TreeView hiérarchique apps/runtimes |
 | `ui/update.py` | `UpdatePanel(Gtk.Box)` | Bouton MAJ + log temps réel |
 | `ui/purge.py` | `PurgePanel(Gtk.Box)` | Liste orphelins avec cases à cocher |
-| `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak mask` |
+| `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak pin` et `flatpak mask` |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, lanceurs, mintupdate, purge |
 | `ui/widgets.py` | `make_log_view()` | Vue de journal partagée avec boutons Copier/Vider |
 | `ui/dashboard.py` (méthode) | `_on_row_activated` | Double-clic → fenêtre de détails `flatpak info` |
@@ -84,9 +79,8 @@ Dashboard.refresh_async()
     -> flatpak.find_orphans()
       -> subprocess.run("flatpak list --app ...")
       -> subprocess.run("flatpak list --runtime ...")
-      -> subprocess.run("flatpak list --app --columns=runtime")
-      -> subprocess.run("flatpak info --show-extensions <app>") pour chaque app
       -> subprocess.run("flatpak mask")
+      -> subprocess.run("flatpak uninstall --unused") sans -y : liste seule
     -> retourne Usage
   -> GLib.idle_add(_render, usage)
     -> store.clear()
@@ -99,21 +93,22 @@ Dashboard.refresh_async()
 PurgePanel._on_purge_clicked()
   -> dialogue de confirmation
   -> threading.Thread(_worker_purge)
-    -> subprocess.Popen("flatpak uninstall --unused -y")
+    -> flatpak.find_orphans() à nouveau : écarte les refs qui ne sont plus inutilisées
+    -> subprocess.Popen("flatpak uninstall -y --no-related <refs cochées>")
     -> lecture stdout ligne par ligne -> GLib.idle_add(_log, line)
   -> refresh_async() à la fin
 ```
 
 ## Décisions de conception
 
-**Pourquoi `flatpak uninstall --unused` et pas `flatpak uninstall <ref>` ?**
-`--unused` laisse flatpak décider ce qui est réellement inutilisé. C'est la seule méthode qui évite de casser des dépendances cachées. La liste des orphelins n'est qu'une **estimation** pour l'affichage.
+**Pourquoi pas `flatpak uninstall --unused -y` ?**
+Cette commande supprime tout ce que flatpak juge inutilisé, quelles que soient les cases cochées. FlatTrim laisse toujours flatpak décider de ce qui est inutilisé, mais ne supprime que les refs cochées. `--no-related` conserve les extensions non cochées.
 
 **Pourquoi garder les SDK par défaut ?**
 Un SDK (`org.*.Sdk`) est un outil de développement, jamais référencé par une app. Sans le filtre `keep_dev_tools`, il apparaîtrait comme orphelin. Le filtre évite de proposer à la purge des outils nécessaires au développement.
 
-**Pourquoi `flatpak mask` et pas une liste custom dans la config ?**
-`flatpak mask` est officiel, portable, et empêche aussi les mises à jour. Une liste custom dans la config n'aurait pas cet effet. C'est l'utilisateur qui décide explicitement de protéger un runtime.
+**Pourquoi à la fois `flatpak pin` et `flatpak mask` ?**
+`pin` empêche `--unused` de supprimer un runtime, `mask` empêche les mises à jour. Aucun ne fait le travail de l'autre. Les deux sont officiels, donc la protection vaut aussi en dehors de FlatTrim.
 
 **Pourquoi Python + PyGObject plutôt que Go + gotk3 ?**
 `gotk3` est mal maintenu (versions cassées, API instable). PyGObject est le binding officiel maintenu par le projet GNOME. Le passage à Python a éliminé toute une classe de problèmes de compilation.
@@ -124,8 +119,8 @@ La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque mod
 
 Elle exécute aussi `python3 -m flattrim.i18n` pour vérifier que les dictionnaires de traduction EN et FR ont le même ensemble de clés.
 
-**Tests unitaires à ajouter** (backlog) :
-- `parse_size()` avec différentes locales et unités.
-- `find_orphans()` avec des jeux de données mockés.
-- `_is_auth_cancelled()` avec différentes sorties flatpak.
+Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées) et `test_ui.py` (onglets, nécessite un affichage) :
 
+    xvfb-run -a python3 -m unittest discover -s tests -t .
+
+**Tests unitaires à ajouter** (backlog) : `parse_size()` et `_is_auth_cancelled()`.

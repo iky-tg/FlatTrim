@@ -69,7 +69,7 @@ class Dashboard(Gtk.Box):
         self.total_label.set_text(tr("dash_total", size=flatpak.human_size(u.total_bytes)))
         self.save_label.set_text(tr("dash_recoverable", size=flatpak.human_size(u.orphan_bytes), count=len(u.orphans)))
 
-        orphan_refs = {o.ref for o in u.orphans}
+        orphan_refs = {(o.ref, o.installation) for o in u.orphans}
 
         # Section runtimes
         rt_root = self.store.append(None)
@@ -78,7 +78,7 @@ class Dashboard(Gtk.Box):
             it = self.store.append(rt_root)
             name = rt.id
             fg, fg_set = "", False
-            if rt.ref in orphan_refs:
+            if (rt.ref, rt.installation) in orphan_refs:
                 name = tr("dash_orphan_suffix", name=name)
                 fg, fg_set = "", False
             self.store.set(

@@ -10,6 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
+from flattrim.i18n import tr  # noqa: E402
 from flattrim.ui.widgets import make_log_view
 
 
@@ -81,7 +82,8 @@ class PurgePanel(Gtk.Box):
             usage = flatpak.find_orphans(keep_dev_tools=True)
             GLib.idle_add(self._render, usage)
         except Exception as e:  # noqa: BLE001
-            GLib.idle_add(self._log, f"Erreur : {e}")
+            GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
+            GLib.idle_add(self.refresh_btn.set_sensitive, True)
 
     def _render(self, usage: flatpak.Usage) -> bool:
         for child in self.listbox.get_children():
@@ -138,9 +140,9 @@ class PurgePanel(Gtk.Box):
         for check in self._checks:
             check.set_active(active)
 
-    def _selected_refs(self) -> list[str]:
+    def _selected_refs(self) -> list[flatpak.Ref]:
         return [
-            orphan.ref
+            orphan
             for check, orphan in zip(self._checks, self._orphans)
             if check.get_active()
         ]
@@ -159,7 +161,7 @@ class PurgePanel(Gtk.Box):
         )
         dialog.format_secondary_text(
             f"{len(refs)} runtime(s) seront supprimés.\n"
-            "Flatpak ne supprimera que ceux qu'il juge réellement inutilisés."
+            "Seules les lignes cochées seront supprimées."
         )
         response = dialog.run()
         dialog.destroy()
@@ -172,23 +174,41 @@ class PurgePanel(Gtk.Box):
         self._log(f"→ Purge demandée ({len(refs)} ref(s) cochée(s))…")
         threading.Thread(target=self._worker_purge, args=(refs,), daemon=True).start()
 
-    def _worker_purge(self, refs: list[str]) -> None:
-        GLib.idle_add(self._log, "→ flatpak uninstall --unused -y")
-        proc = subprocess.Popen(
-            ["flatpak", "uninstall", "--unused", "-y"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
-        )
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            line = line.rstrip("\n")
-            if line:
-                GLib.idle_add(self._log, line)
-        proc.wait()
-        GLib.idle_add(self._log, "✓ Purge terminée.")
+    def _worker_purge(self, refs: list[flatpak.Ref]) -> None:
+        try:
+            ok = self._purge(refs)
+        except Exception as e:  # noqa: BLE001
+            GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
+            ok = False
+        GLib.idle_add(self._log, tr("purge_log_done" if ok else "purge_log_failed"))
         GLib.idle_add(self.refresh_async)
+
+    def _purge(self, refs: list[flatpak.Ref]) -> bool:
+        """Supprime uniquement `refs`. Retourne False si une commande échoue."""
+        # La liste affichée peut dater : ne garder que ce qui est encore orphelin.
+        current = flatpak.find_orphans(keep_dev_tools=True).orphans
+        still_unused = [r for r in refs if r in current]
+        for r in refs:
+            if r not in still_unused:
+                GLib.idle_add(self._log, tr("purge_log_skipped", ref=r.ref))
+        ok = True
+        for cmd in flatpak.uninstall_commands(still_unused):
+            GLib.idle_add(self._log, "→ " + " ".join(cmd))
+            proc = subprocess.Popen(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                line = line.rstrip("\n")
+                if line:
+                    GLib.idle_add(self._log, line)
+            ok = proc.wait() == 0 and ok
+        return ok
 
     def _log(self, msg: str) -> None:
         end = self.log_buf.get_end_iter()

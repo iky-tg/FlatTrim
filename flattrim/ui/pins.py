@@ -77,9 +77,9 @@ class PinsPanel(Gtk.Box):
 
     def _worker_refresh(self) -> None:
         try:
-            masked = flatpak._list_masked_patterns()
             all_runtimes = flatpak.list_all()
             runtimes = [r for r in all_runtimes if r.kind == "runtime"]
+            masked = flatpak.list_masked_patterns(runtimes)
             GLib.idle_add(self._render, masked, runtimes)
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
@@ -103,7 +103,7 @@ class PinsPanel(Gtk.Box):
                 is_pinned = flatpak.is_masked(rt.ref, masked)
                 toggle = Gtk.ToggleButton()
                 toggle.set_active(is_pinned)
-                toggle.connect("toggled", self._on_toggle_pin, rt.ref, toggle)
+                toggle.connect("toggled", self._on_toggle_pin, rt, toggle)
                 self._update_toggle_label(toggle, is_pinned)
 
                 lbl = Gtk.Label()
@@ -134,15 +134,15 @@ class PinsPanel(Gtk.Box):
             toggle.set_label(tr("pins_btn_pin"))
             toggle.set_tooltip_text(tr("pins_tooltip_pin"))
 
-    def _on_toggle_pin(self, toggle: Gtk.ToggleButton, ref: str, _t: Gtk.ToggleButton) -> None:
+    def _on_toggle_pin(self, toggle: Gtk.ToggleButton, rt: flatpak.Ref, _t: Gtk.ToggleButton) -> None:
         want_pinned = toggle.get_active()
         try:
             if want_pinned:
-                flatpak.mask(ref)
-                self._log(tr("pins_log_pinned", ref=ref))
+                flatpak.protect(rt)
+                self._log(tr("pins_log_pinned", ref=rt.ref))
             else:
-                flatpak.unmask(ref)
-                self._log(tr("pins_log_unpinned", ref=ref))
+                flatpak.unprotect(rt)
+                self._log(tr("pins_log_unpinned", ref=rt.ref))
             self._update_toggle_label(toggle, want_pinned)
             self.refresh_async()
         except flatpak.AuthCancelled:
