@@ -6,11 +6,21 @@ import threading
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
 from flattrim import flatpak, notes  # noqa: E402
 from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view, summarize_apps
 from flattrim.i18n import tr
+
+# Choix du menu : (protection, texte, action, message du journal)
+_LEVELS = (
+    ("", "pins_level_none", flatpak.unprotect, "pins_log_unpinned"),
+    ("purge", "pins_level_purge", flatpak.allow_updates, "pins_log_purge"),
+    ("full", "pins_level_full", flatpak.protect, "pins_log_full"),
+)
+# Rappel affiché sur la ligne d'un runtime protégé
+_STATE_LABELS = {"purge": "pins_purge_only", "full": "pins_level_full",
+                 "mask": "pins_mask_only"}
 
 
 class PinsPanel(Gtk.Box):
@@ -58,7 +68,7 @@ class PinsPanel(Gtk.Box):
         self.search = SearchEntry(lambda: self.listbox.invalidate_filter())
         self.pack_start(self.search, False, False, 0)
 
-        # Liste des runtimes avec bouton bascule
+        # Liste des runtimes avec bouton de protection
         frame = Gtk.Frame(label=tr("pins_frame_title"))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         box.set_margin_top(6)
@@ -158,11 +168,8 @@ class PinsPanel(Gtk.Box):
                 hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
 
                 state = protection.get((rt.ref, rt.installation), "")
-                is_pinned = bool(state)
-                toggle = Gtk.ToggleButton()
-                toggle.set_active(is_pinned)
-                toggle.connect("toggled", self._on_toggle_pin, rt, toggle)
-                self._update_toggle_label(toggle, is_pinned)
+                is_pinned = state in ("purge", "full")
+                button = self._make_level_button(rt, state, is_pinned)
 
                 lbl = Gtk.Label()
                 lbl.set_markup(f"<tt>{GLib.markup_escape_text(rt.ref)}</tt>")
@@ -174,7 +181,7 @@ class PinsPanel(Gtk.Box):
                 )
                 size_lbl.set_xalign(1)
 
-                hbox.pack_start(toggle, False, False, 0)
+                hbox.pack_start(button, False, False, 0)
                 usage_lbl = Gtk.Label(label=tr("pins_usage_searching"))
                 usage_lbl.set_xalign(0)
                 usage_lbl.set_ellipsize(Pango.EllipsizeMode.END)
@@ -192,10 +199,10 @@ class PinsPanel(Gtk.Box):
                         row, rt, saved_notes.get(notes.key(rt), ""))
                     names.pack_start(note_lbl, False, False, 0)
                     hbox.pack_end(note_btn, False, False, 0)
-                if state == "purge":
+                if state:
                     note = Gtk.Label()
                     note.set_markup(
-                        f"<small><i>{GLib.markup_escape_text(tr('pins_purge_only'))}</i></small>"
+                        f"<small><i>{GLib.markup_escape_text(tr(_STATE_LABELS[state]))}</i></small>"
                     )
                     hbox.pack_end(note, False, False, 0)
                 row.add(hbox)
@@ -256,37 +263,47 @@ class PinsPanel(Gtk.Box):
         popover.popup()
         entry.grab_focus()
 
-    def _update_toggle_label(self, toggle: Gtk.ToggleButton, is_pinned: bool) -> None:
-        if is_pinned:
-            toggle.set_label(tr("pins_btn_pinned"))
-            toggle.set_tooltip_text(tr("pins_tooltip_unpin"))
-        else:
-            toggle.set_label(tr("pins_btn_pin"))
-            toggle.set_tooltip_text(tr("pins_tooltip_pin"))
+    def _make_level_button(self, rt: flatpak.Ref, state: str,
+                           is_pinned: bool) -> Gtk.ToggleButton:
+        """Bouton enfoncé si le runtime est épinglé, qui ouvre le menu des niveaux."""
+        button = Gtk.ToggleButton(active=is_pinned)
+        button.set_label(tr("pins_btn_pinned" if is_pinned else "pins_btn_pin"))
+        button.set_tooltip_text(tr("pins_tooltip_level"))
+        menu = Gtk.Menu()
+        menu.attach_to_widget(button, None)
+        for level, text, _action, _message in _LEVELS:
+            item = Gtk.CheckMenuItem(label=tr(text), draw_as_radio=True,
+                                     active=level == state)
+            item.connect("activate", self._on_level_chosen, rt, state, level)
+            menu.append(item)
+        menu.show_all()
 
-    def _on_toggle_pin(self, toggle: Gtk.ToggleButton, rt: flatpak.Ref, _t: Gtk.ToggleButton) -> None:
-        want_pinned = toggle.get_active()
+        def on_toggled(_button) -> None:
+            # Le clic n'a encore rien changé : seul le menu le fera.
+            button.handler_block(handler)
+            button.set_active(is_pinned)
+            button.handler_unblock(handler)
+            menu.popup_at_widget(button, Gdk.Gravity.SOUTH_WEST,
+                                 Gdk.Gravity.NORTH_WEST, None)
+
+        handler = button.connect("toggled", on_toggled)
+        button.menu = menu
+        return button
+
+    def _on_level_chosen(self, _item: Gtk.CheckMenuItem, rt: flatpak.Ref,
+                         state: str, level: str) -> None:
+        if level == state:
+            return
+        action, message = next(entry[2:] for entry in _LEVELS if entry[0] == level)
         try:
-            if want_pinned:
-                flatpak.protect(rt)
-                self._log(tr("pins_log_pinned", ref=rt.ref))
-            else:
-                flatpak.unprotect(rt)
-                self._log(tr("pins_log_unpinned", ref=rt.ref))
-            self._update_toggle_label(toggle, want_pinned)
-            self.refresh_async()
+            action(rt)
+            self._log(tr(message, ref=rt.ref))
         except flatpak.AuthCancelled:
-            # L'utilisateur a annulé : on remet le bouton dans son état initial
             self._log(tr("pins_log_cancel"))
-            # Désactiver le signal pour éviter la boucle
-            toggle.handler_block_by_func(self._on_toggle_pin)
-            toggle.set_active(not want_pinned)
-            toggle.handler_unblock_by_func(self._on_toggle_pin)
         except Exception as e:  # noqa: BLE001
             self._log(tr("cfg_flash_error", error=str(e)))
-            toggle.handler_block_by_func(self._on_toggle_pin)
-            toggle.set_active(not want_pinned)
-            toggle.handler_unblock_by_func(self._on_toggle_pin)
+        # Même après une erreur : une partie du changement a pu être faite.
+        self.refresh_async()
 
     def _log(self, msg: str) -> None:
         end = self.log_buf.get_end_iter()

@@ -24,7 +24,8 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 - `list_unused(runtimes)` — runtimes flatpak considers unused, per installation and architecture.
 - `uninstall_commands(refs)` — commands that remove exactly those refs.
 - `protect(ref)` / `unprotect(ref)` — `flatpak pin` (purge) + `flatpak mask` (updates).
-- `list_protection(runtimes)` — "full" (masked), "purge" (pinned only, which flatpak does itself for explicitly installed runtimes) or none.
+- `allow_updates(ref)` — pinned but not masked: never purged, still updated.
+- `list_protection(runtimes)` — "full" (pinned and masked), "purge" (pinned only, which flatpak also does itself for explicitly installed runtimes), "mask" (masked only, so a cleanup can still remove it) or none.
 - `list_usage(runtimes)` — apps that use each runtime: their runtime, their extensions, and the extensions of those. Nvidia runtimes that do not match the loaded driver are ignored.
 - `list_unused_pins()` — pinned runtimes that seem unused.
 - `list_updates()` — available updates without the masked refs, and the error if the check failed.
@@ -139,7 +140,7 @@ It removes everything flatpak considers unused, whatever the user checked. FlatT
 A SDK (`org.*.Sdk`) is a development tool, never referenced by an app. Without the `keep_dev_tools` filter, it would appear as an orphan. The filter avoids proposing to purge tools needed for development.
 
 **Why both `flatpak pin` and `flatpak mask`?**
-`pin` prevents `--unused` from removing a runtime, and `mask` prevents updates. Neither does the other's job. Both are official, so the protection also applies outside FlatTrim.
+`pin` prevents `--unused` from removing a runtime, and `mask` prevents updates. Neither does the other's job, so the user chooses for each runtime: `pin` alone keeps the security fixes, both freeze the version. Both are official, so the protection also applies outside FlatTrim.
 
 **Why Python + PyGObject rather than Go + gotk3?**
 `gotk3` is poorly maintained (broken versions, unstable API). PyGObject is the official binding maintained by the GNOME project. Switching to Python eliminated a whole class of compilation problems.

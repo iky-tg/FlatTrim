@@ -138,6 +138,40 @@ class PanelTests(unittest.TestCase):
         labels = [w.get_text() for w in hbox.get_children() if isinstance(w, Gtk.Label)]
         self.assertIn(i18n.tr("pins_purge_only"), labels)
 
+    def test_protection_level_is_chosen_in_the_menu(self):
+        rt = flatpak.Ref("a.b.C/x86_64/1", "a.b.C", "x86_64", "1", 1, "runtime")
+        actions = {"": "unprotect", "purge": "allow_updates", "full": "protect"}
+        for state in ("", "purge", "full", "mask"):
+            panel = pins.PinsPanel()
+            panel._render({(rt.ref, rt.installation): state}, [rt])
+            button = panel.listbox.get_children()[0].get_child().get_children()[0]
+            self.assertEqual(button.get_active(), state in ("purge", "full"))
+            items = button.menu.get_children()
+            self.assertEqual([i.get_active() for i in items],
+                             [level == state for level in actions])
+            for item, (level, name) in zip(items, actions.items()):
+                calls = []
+                levels = tuple((lv, text, lambda _rt, lv=lv: calls.append(lv), msg)
+                               for lv, text, _action, msg in pins._LEVELS)
+                with self.subTest(state=state, level=level), \
+                        mock.patch.object(pins, "_LEVELS", levels), \
+                        mock.patch.object(panel, "refresh_async") as refresh:
+                    item.activate()
+                    self.assertEqual(calls, [] if level == state else [level])
+                    self.assertEqual(refresh.called, level != state)
+        self.assertEqual({lv: action.__name__ for lv, _t, action, _m in pins._LEVELS}, actions)
+
+    def test_cancelled_level_is_refreshed(self):
+        rt = flatpak.Ref("a.b.C/x86_64/1", "a.b.C", "x86_64", "1", 1, "runtime")
+        panel = pins.PinsPanel()
+        cancel = mock.Mock(side_effect=flatpak.AuthCancelled())
+        with mock.patch.object(pins, "_LEVELS", (("purge", "", cancel, ""),)), \
+                mock.patch.object(panel, "refresh_async") as refresh:
+            panel._on_level_chosen(None, rt, "full", "purge")
+        refresh.assert_called_once_with()
+        text = panel.log_buf.get_text(*panel.log_buf.get_bounds(), False)
+        self.assertIn(i18n.tr("pins_log_cancel"), text)
+
     def test_note_on_a_pinned_runtime(self):
         rts = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
                for n in ("a.Sdk", "a.Free")]

@@ -28,7 +28,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 
 ## Structure du code
 
-- `flattrim/flatpak.py` — Parsing `flatpak list`, détection des orphelins, protection (`protect`/`unprotect`), gestion des annulations d'authentification.
+- `flattrim/flatpak.py` — Parsing `flatpak list`, détection des orphelins, protection (`protect`/`allow_updates`/`unprotect`), gestion des annulations d'authentification.
 - `flattrim/config.py` — Lecture/écriture du fichier YAML dans `~/.config/flattrim/`.
 - `flattrim/distro.py` — Détection de la distribution, intégration `mintupdate` (Linux Mint uniquement).
 - `flattrim/mintupdate.py` — Redémarre mintupdate, sauf s'il travaille.
@@ -45,7 +45,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 
 1. **Détection des orphelins** : c'est flatpak qui décide. FlatTrim lance `flatpak uninstall --unused` sans `-y` et sans entrée standard : flatpak affiche sa liste, puis répond lui-même « non ». Les SDK et les refs masquées sont retirés de cette liste.
 2. **Purge** : recalculer la liste des inutilisés, puis lancer `flatpak uninstall --no-related <refs>` sur les refs cochées qui y figurent encore. Ne jamais lancer `--unused -y`, qui ignore la sélection de l'utilisateur.
-3. **Protection (épinglage)** : `flatpak pin` empêche la purge, `flatpak mask` empêche les mises à jour. FlatTrim pose les deux. `mask` seul ne protège **pas** de `--unused`.
+3. **Protection (épinglage)** : `flatpak pin` empêche la purge, `flatpak mask` empêche les mises à jour. L'utilisateur choisit pour chaque runtime : épingle seule, ou les deux. `mask` seul ne protège **pas** de `--unused`.
 4. **SDK protégés par défaut** : les runtimes dont l'ID finit par `.Sdk` ne sont jamais proposés à la purge (ce sont des outils de développement).
 5. **Annulations d'authentification** : interceptées par `_is_auth_cancelled()` dans `flatpak.py` et traitées comme des non-événements (lève `AuthCancelled`, géré silencieusement dans l'UI).
 6. **Données oubliées** : elles peuvent être irremplaçables. Rien n'est coché d'avance, les dossiers vont seulement à la corbeille (jamais effacés, même si elle n'est pas disponible), et rien n'est listé si `flatpak list` échoue.

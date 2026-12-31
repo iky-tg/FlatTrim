@@ -138,14 +138,17 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         # Onglet Protection
         "pins_title": "Runtime protection",
         "pins_refresh": "⟳ Refresh",
-        "pins_explanation": "A pinned runtime (🔒) is never offered for purge. If you pin it here, it is no longer updated either. If its row says “never purged, still updated”, it is only pinned in Flatpak and still receives its updates. Pin the runtimes that are not detected as used by FlatTrim but are necessary for applications installed outside Flatpak (e.g. via APT).",
+        "pins_explanation": "A pinned runtime (🔒) is never removed by a cleanup. For each one, choose whether it still receives its updates. Prefer “never purged”: without updates, a runtime no longer gets security fixes either. Pin the runtimes that are not detected as used by FlatTrim but are necessary for applications installed outside Flatpak (e.g. via APT).",
         "pins_frame_title": "Installed runtimes",
         "pins_no_runtimes": "No runtime installed.",
-        "pins_btn_pin": "📌 Pin",
-        "pins_btn_pinned": "🔒 Pinned",
-        "pins_tooltip_pin": "Click to pin (protect)",
-        "pins_tooltip_unpin": "Click to unpin",
+        "pins_btn_pin": "📌 Pin ▾",
+        "pins_btn_pinned": "🔒 Pinned ▾",
+        "pins_tooltip_level": "Choose the protection of this runtime",
+        "pins_level_none": "not protected",
+        "pins_level_purge": "never purged",
+        "pins_level_full": "never purged nor updated",
         "pins_purge_only": "never purged, still updated",
+        "pins_mask_only": "no longer updated, but can be purged",
         "pins_note_add": "Add a note",
         "pins_note_edit": "Edit note",
         "pins_note_tooltip": "Remember why this runtime is pinned",
@@ -158,7 +161,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "pins_dev_tool": "Development tool: only used to build apps",
         "pins_seems_unused": "⚠ Seems unused, but pinned",
         "pins_unused_summary": "⚠ {count} pinned runtime(s) seem unused — {size}. Unpin them if you no longer need them: they will then be offered in the Purge tab.",
-        "pins_log_pinned": "🔒 Protected : {ref}",
+        "pins_log_purge": "🔒 Never purged, still updated: {ref}",
+        "pins_log_full": "🔒 Never purged nor updated: {ref}",
         "pins_log_unpinned": "🔓 Protection removed : {ref}",
         "pins_log_cancel": "Cancelled.",
         # Onglet Historique
@@ -275,8 +279,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help_pins": (
             "• Shows which apps use each runtime.\n"
-            "• “Pin” protects a runtime: it is no longer offered for purge, but it is no longer updated either, including for security fixes. Keep this for the runtimes you really need.\n"
-            "• “never purged, still updated” means that the runtime is only pinned in Flatpak.\n"
+            "• “Pin” opens a choice. “Never purged” keeps the runtime and still updates it. “Never purged nor updated” also freezes its version, so it no longer gets security fixes: keep this for the cases that need it. “Not protected” removes the pin.\n"
+            "• Flatpak pins by itself the runtimes you install explicitly: they show as “never purged, still updated”. FlatTrim reports those that seem unused, even if you pinned them yourself.\n"
             "• “Add a note” on a pinned runtime helps you remember why you keep it. The search also looks in the notes. If you unpin the runtime, its note is hidden, and comes back if you pin it again."
         ),
         "help_history": (
@@ -424,14 +428,17 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         # Onglet Protection
         "pins_title": "Protection des runtimes",
         "pins_refresh": "⟳ Rafraîchir",
-        "pins_explanation": "Un runtime épinglé (🔒) n'est jamais proposé à la purge. Si vous l'épinglez ici, il n'est plus mis à jour non plus. Si sa ligne indique « jamais purgé, mais mis à jour », il est seulement épinglé dans Flatpak et reçoit toujours ses mises à jour. Épinglez les runtimes qui ne sont pas détectés comme utilisés par FlatTrim mais qui sont nécessaires à des applications installées hors Flatpak (par exemple via APT).",
+        "pins_explanation": "Un runtime épinglé (🔒) n'est jamais supprimé par un nettoyage. Pour chacun, choisissez s'il reçoit encore ses mises à jour. Préférez « jamais purgé » : sans mises à jour, un runtime ne reçoit plus non plus de correctifs de sécurité. Épinglez les runtimes qui ne sont pas détectés comme utilisés par FlatTrim mais qui sont nécessaires à des applications installées hors Flatpak (par exemple via APT).",
         "pins_frame_title": "Runtimes installés",
         "pins_no_runtimes": "Aucun runtime installé.",
-        "pins_btn_pin": "📌 Épingler",
-        "pins_btn_pinned": "🔒 Épinglé",
-        "pins_tooltip_pin": "Cliquer pour épingler (protéger)",
-        "pins_tooltip_unpin": "Cliquer pour désépingler",
+        "pins_btn_pin": "📌 Épingler ▾",
+        "pins_btn_pinned": "🔒 Épinglé ▾",
+        "pins_tooltip_level": "Choisir la protection de ce runtime",
+        "pins_level_none": "non protégé",
+        "pins_level_purge": "jamais purgé",
+        "pins_level_full": "jamais purgé ni mis à jour",
         "pins_purge_only": "jamais purgé, mais mis à jour",
+        "pins_mask_only": "plus mis à jour, mais peut être purgé",
         "pins_note_add": "Ajouter une note",
         "pins_note_edit": "Modifier la note",
         "pins_note_tooltip": "Pour se rappeler pourquoi ce runtime est épinglé",
@@ -444,7 +451,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "pins_dev_tool": "Outil de développement : sert seulement à compiler",
         "pins_seems_unused": "⚠ Semble inutilisé, mais épinglé",
         "pins_unused_summary": "⚠ {count} runtime(s) épinglé(s) semblent inutilisés — {size}. Désépinglez-les si vous n'en avez plus besoin : ils seront alors proposés dans l'onglet Purge.",
-        "pins_log_pinned": "🔒 Protégé : {ref}",
+        "pins_log_purge": "🔒 Jamais purgé, mais mis à jour : {ref}",
+        "pins_log_full": "🔒 Jamais purgé ni mis à jour : {ref}",
         "pins_log_unpinned": "🔓 Protection retirée : {ref}",
         "pins_log_cancel": "Annulation.",
         # Onglet Historique
@@ -561,8 +569,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help_pins": (
             "• Indique quelles applications utilisent chaque runtime.\n"
-            "• « Épingler » protège un runtime : il n'est plus proposé à la purge, mais il n'est plus mis à jour non plus, même pour la sécurité. À réserver aux runtimes dont vous avez vraiment besoin.\n"
-            "• « jamais purgé, mais mis à jour » signifie que le runtime est seulement épinglé dans Flatpak.\n"
+            "• « Épingler » ouvre un choix. « Jamais purgé » garde le runtime et continue de le mettre à jour. « Jamais purgé ni mis à jour » fige aussi sa version, donc sans correctifs de sécurité : à réserver aux cas qui le demandent. « Non protégé » retire l'épingle.\n"
+            "• Flatpak épingle de lui-même les runtimes que vous installez explicitement : ils apparaissent en « jamais purgé, mais mis à jour ». FlatTrim signale ceux qui semblent inutilisés, même si vous les avez épinglés vous-même.\n"
             "• « Ajouter une note » sur un runtime épinglé aide à se rappeler pourquoi vous le gardez. La recherche regarde aussi dans les notes. Si vous désépinglez le runtime, sa note est masquée, et revient si vous l'épinglez de nouveau."
         ),
         "help_history": (
