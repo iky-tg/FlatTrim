@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 from flattrim import config, launcher
@@ -11,6 +12,10 @@ SERVICE_NAME = "flattrim-update.service"
 TIMER_NAME = "flattrim-update.timer"
 NOTIFY_SERVICE_NAME = "flattrim-notify.service"
 NOTIFY_TIMER_NAME = "flattrim-notify.timer"
+
+# Chemin D-Bus de TIMER_NAME : systemd y remplace « - » et « . » par leur code
+_TIMER_PATH = "/org/freedesktop/systemd1/unit/flattrim_2dupdate_2etimer"
+_NEVER = 2**64 - 1  # date que donne systemd quand il n'y en a pas
 
 
 def _systemd_user_dir() -> Path:
@@ -144,3 +149,15 @@ def remove_notify() -> None:
 def is_active() -> bool:
     """Vrai si le timer de mise à jour est actif."""
     return _systemctl("is-active", TIMER_NAME, check=False).stdout.strip() == "active"
+
+
+def next_run() -> datetime | None:
+    """Date de la prochaine mise à jour programmée, à l'heure locale.
+
+    None si systemd n'en a pas : timer actif, c'est que la mise à jour tourne."""
+    out = subprocess.run(
+        ["busctl", "--user", "get-property", "org.freedesktop.systemd1", _TIMER_PATH,
+         "org.freedesktop.systemd1.Timer", "NextElapseUSecRealtime"],
+        check=True, capture_output=True, text=True).stdout
+    usec = int(out.split()[1])  # « t 1799031600000000 »
+    return None if usec in (0, _NEVER) else datetime.fromtimestamp(usec / 1_000_000)

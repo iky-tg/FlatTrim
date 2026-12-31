@@ -190,12 +190,17 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_check_autoupdate": "Enable automatic update (systemd timer)",
         "cfg_frequency": "Frequency :",
         "cfg_daily": "Daily",
-        "cfg_weekly": "Weekly",
-        "cfg_monthly": "Monthly",
+        "cfg_weekly": "Weekly (on Monday)",
+        "cfg_monthly": "Monthly (on the 1st)",
         "cfg_hour": "Hour :",
-        "cfg_timer_disabled": "Systemd timer : disabled",
-        "cfg_timer_active": "Systemd timer : active",
-        "cfg_timer_inactive": "Systemd timer : inactive",
+        "cfg_timer_disabled": "No update scheduled",
+        "cfg_timer_next": "Next update: {weekday}, {month} {day} at {hour}:00",
+        "cfg_timer_running": "Update in progress…",
+        "cfg_timer_inactive": "The schedule is not running: uncheck then check the box above.",
+        "cfg_weekdays": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+        "cfg_months": "January February March April May June July August September October November December",
+        "cfg_first_day": "1",
+        "cfg_autoupdate_hint": "Works even when FlatTrim is closed. If the computer is off or asleep at the chosen time, the update runs the next time you log in or when it wakes up.",
         "cfg_timer_error": "Timer : error ({error})",
         "cfg_notify_title": "Notifications",
         "cfg_check_notify_pins": "Tell me when a pinned runtime seems unused",
@@ -289,7 +294,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• To miss nothing, enable the daily recording in the Configuration tab."
         ),
         "help_config": (
-            "• Automatic update: updates your Flatpaks every day, week or month, at the chosen hour.\n"
+            "• Automatic update: updates your Flatpaks every day, every Monday or on the 1st of the month, at the chosen hour.\n"
             "• Notifications: once a day, tells you when a pinned runtime seems unused or when updates are available. FlatTrim can also tell you when an update ends, with its result. Click the notification to open the right tab.\n"
             "• SDKs: these development tools are not offered for purge, unless you uncheck the option.\n"
             "• Update Manager: on Linux Mint, chooses whether it also handles Flatpak updates. Restart it to apply the change now.\n"
@@ -480,12 +485,17 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_check_autoupdate": "Activer la mise à jour automatique (timer systemd)",
         "cfg_frequency": "Fréquence :",
         "cfg_daily": "Quotidien",
-        "cfg_weekly": "Hebdomadaire",
-        "cfg_monthly": "Mensuel",
+        "cfg_weekly": "Hebdomadaire (le lundi)",
+        "cfg_monthly": "Mensuel (le 1er)",
         "cfg_hour": "Heure :",
-        "cfg_timer_disabled": "Timer systemd : désactivé",
-        "cfg_timer_active": "Timer systemd : actif",
-        "cfg_timer_inactive": "Timer systemd : inactif",
+        "cfg_timer_disabled": "Aucune mise à jour programmée",
+        "cfg_timer_next": "Prochaine mise à jour : {weekday} {day} {month} à {hour} h",
+        "cfg_timer_running": "Mise à jour en cours…",
+        "cfg_timer_inactive": "La programmation ne tourne pas : décochez puis recochez la case ci-dessus.",
+        "cfg_weekdays": "lundi mardi mercredi jeudi vendredi samedi dimanche",
+        "cfg_months": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+        "cfg_first_day": "1er",
+        "cfg_autoupdate_hint": "Fonctionne même quand FlatTrim est fermé. Si l'ordinateur est éteint ou en veille à l'heure choisie, la mise à jour se fait à la prochaine ouverture de session ou à la sortie de veille.",
         "cfg_timer_error": "Timer : erreur ({error})",
         "cfg_notify_title": "Notifications",
         "cfg_check_notify_pins": "Me prévenir quand un runtime épinglé semble inutilisé",
@@ -579,7 +589,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Pour ne rien manquer, activez l'enregistrement quotidien dans l'onglet Configuration."
         ),
         "help_config": (
-            "• Mise à jour automatique : met à jour vos Flatpak chaque jour, semaine ou mois, à l'heure choisie.\n"
+            "• Mise à jour automatique : met à jour vos Flatpak chaque jour, chaque lundi ou le 1er du mois, à l'heure choisie.\n"
             "• Notifications : une fois par jour, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. FlatTrim peut aussi vous prévenir à la fin d'une mise à jour, avec son résultat. Cliquez sur la notification pour ouvrir le bon onglet.\n"
             "• SDK : ces outils de développement ne sont pas proposés à la purge, sauf si vous décochez l'option.\n"
             "• Gestionnaire de mises à jour : sur Linux Mint, choisit s'il s'occupe aussi des mises à jour Flatpak. Redémarrez-le pour appliquer le changement tout de suite.\n"
