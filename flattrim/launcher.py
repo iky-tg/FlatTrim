@@ -18,14 +18,15 @@ def is_packaged() -> bool:
     return Path(__file__).parent.parent == _PACKAGE_ROOT and _PACKAGE_MENU.exists()
 
 
+def command() -> list[str]:
+    """Commande qui lance ce FlatTrim : le paquet, ou les sources."""
+    if is_packaged():
+        return ["/usr/bin/flattrim"]
+    return [sys.executable, str(Path(__file__).parent.parent / "run.py")]
+
+
 def _desktop_content() -> str:
     """Retourne le contenu du fichier .desktop, avec les chemins absolus adaptés."""
-    # On utilise sys.executable pour Python, et le chemin absolu de run.py pour l'exécutable.
-    project_root = Path(__file__).parent.parent
-    run_py = project_root / "run.py"
-    # Si on est installé ailleurs, on peut se baser sur sys.argv[0]
-    # Mais en dev, run.py est dans le dossier parent.
-    command = "/usr/bin/flattrim" if is_packaged() else f"{sys.executable} {run_py}"
     icon = ICON_PATH if ICON_PATH.exists() else "utilities-terminal"
     
     return f"""[Desktop Entry]
@@ -33,7 +34,7 @@ Type=Application
 Name=FlatTrim
 Comment=Understand and protect your Flatpaks
 Comment[fr]=Comprendre et protéger ses Flatpak
-Exec={command}
+Exec={" ".join(command())}
 Icon={icon}
 Terminal=false
 Categories=System;PackageManager;

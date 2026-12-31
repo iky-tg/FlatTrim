@@ -119,9 +119,7 @@ class PinsPanel(Gtk.Box):
                 lbl.set_text(tr("pins_used_by", apps=text))
             elif flatpak.is_dev_tool(rt):
                 lbl.set_text(tr("pins_dev_tool"))
-            elif state == "purge":
-                # Épinglé, mais pas par FlatTrim (qui masque aussi) : sans doute
-                # d'office par flatpak, donc à signaler.
+            elif flatpak.is_unused_pin(rt, state, apps):
                 unused.append(rt)
                 lbl.set_markup(
                     f"<b>{GLib.markup_escape_text(tr('pins_seems_unused'))}</b>")

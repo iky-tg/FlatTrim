@@ -21,9 +21,16 @@ class Purge:
 
 
 @dataclass
+class Notifications:
+    unused_pins: bool = False
+    updates: bool = False
+
+
+@dataclass
 class Config:
     auto_update: AutoUpdate = field(default_factory=AutoUpdate)
     purge: Purge = field(default_factory=Purge)
+    notifications: Notifications = field(default_factory=Notifications)
     language: str = "auto"   # "auto" | "fr" | "en"
 
 
@@ -50,6 +57,7 @@ def _choice(value, allowed: tuple, default):
 def _from_dict(d: dict) -> Config:
     """Lit la config. Une valeur absente ou invalide prend son défaut."""
     au, pg, ref = _section(d, "auto_update"), _section(d, "purge"), Config()
+    nt = _section(d, "notifications")
     booleans = (True, False)
     return Config(
         auto_update=AutoUpdate(
@@ -60,6 +68,12 @@ def _from_dict(d: dict) -> Config:
         ),
         purge=Purge(keep_dev_tools=_choice(
             pg.get("keep_dev_tools"), booleans, ref.purge.keep_dev_tools)),
+        notifications=Notifications(
+            unused_pins=_choice(nt.get("unused_pins"), booleans,
+                                ref.notifications.unused_pins),
+            updates=_choice(nt.get("updates"), booleans,
+                            ref.notifications.updates),
+        ),
         language=_choice(d.get("language"), ("auto", "fr", "en"), ref.language),
     )
 

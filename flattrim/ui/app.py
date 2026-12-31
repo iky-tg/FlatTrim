@@ -3,8 +3,9 @@ from __future__ import annotations
 
 import gi
 
+gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from flattrim.ui.dashboard import Dashboard  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
@@ -29,6 +30,21 @@ _TAB_BADGE_CSS = b"""
 """
 
 
+def _present_in_front(win: Gtk.Window) -> None:
+    """Met la fenêtre au premier plan, même demandé par un autre processus.
+
+    Sans date récente, le gestionnaire de fenêtres la laisserait derrière les
+    autres (protection contre le vol de focus)."""
+    gdk_win = win.get_window()
+    if gdk_win is not None and type(gdk_win).__name__ == "X11Window":
+        gi.require_version("GdkX11", "3.0")
+        from gi.repository import GdkX11
+        gdk_win.set_events(gdk_win.get_events() | Gdk.EventMask.PROPERTY_CHANGE_MASK)
+        win.present_with_time(GdkX11.x11_get_server_time(gdk_win))
+    else:
+        win.present()
+
+
 class FlatTrimApp(Gtk.Application):
     """Application GTK principale."""
 
@@ -42,13 +58,27 @@ class FlatTrimApp(Gtk.Application):
         self.config_panel: ConfigPanel | None = None
         self._update_tab_badge: Gtk.Label | None = None
 
+    def do_startup(self) -> None:
+        Gtk.Application.do_startup(self)
+        # Action reçue aussi d'un second lancement (clic sur une notification)
+        action = Gio.SimpleAction.new("show-tab", GLib.VariantType("s"))
+        action.connect("activate", lambda _a, name: self.show_tab(name.unpack()))
+        self.add_action(action)
+
+    def show_tab(self, name: str) -> None:
+        """Ouvre la fenêtre au premier plan sur l'onglet "update" ou "pins"."""
+        self.activate()
+        page = {"update": self.update_panel, "pins": self.pins}.get(name)
+        if page is not None:
+            self._notebook.set_current_page(self._notebook.page_num(page))
+
     def do_activate(self) -> None:
         if self.win is not None:
-            self.win.present()
+            _present_in_front(self.win)
             return
 
         win = Gtk.ApplicationWindow(application=self, title="FlatTrim")
-        win.set_default_size(1000, 680)
+        win.set_default_size(1000, 795)
         import pathlib as _pl
         _icon = _pl.Path(__file__).parent.parent / "data" / "flattrim.png"
         if _icon.exists():
@@ -136,6 +166,9 @@ class FlatTrimApp(Gtk.Application):
             self._update_tab_badge.hide()
 
 
-def run() -> int:
+def run(tab: str | None = None) -> int:
     app = FlatTrimApp()
+    if tab:
+        app.register(None)
+        app.activate_action("show-tab", GLib.Variant("s", tab))
     return app.run(None)

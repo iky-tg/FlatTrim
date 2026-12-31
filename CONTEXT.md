@@ -33,6 +33,7 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 - `flattrim/mintupdate.py` — restarts mintupdate, unless it is working.
 - `flattrim/launcher.py` — `.desktop` file creation (menu + desktop).
 - `flattrim/timer.py` — systemd user timer generation and activation.
+- `flattrim/notify.py` — daily check (`run.py --check`) and desktop notifications.
 - `flattrim/ui/*.py` — GTK3 interface (one class per tab).
 
 ## Key design decisions

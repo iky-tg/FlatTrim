@@ -52,6 +52,7 @@ Certains systèmes suppriment déjà les runtimes inutilisés : Linux Mint 22 le
 - **Purge sécurisée** : liste des orphelins avec cases à cocher. Vous choisissez ce qui est supprimé. La liste est celle que Flatpak juge lui-même inutilisée, et seules les lignes cochées sont supprimées. L'onglet liste aussi les suppressions récentes, quel que soit l'outil.
 - **Protection** : protège des runtimes avec `flatpak pin` (jamais purgés) et `flatpak mask` (jamais mis à jour). L'onglet indique quelles applications utilisent chaque runtime et signale les runtimes épinglés qui semblent inutilisés.
 - **Automatisation** : génère un timer systemd user pour mettre à jour Flatpak à la fréquence de votre choix (quotidien, hebdomadaire, mensuel).
+- **Notifications** : une fois par jour, même fenêtre fermée, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. Un clic ouvre le bon onglet. À activer dans Configuration.
 - **Intégration système** : installe/désinstalle les lanceurs (menu des applications et bureau). Sur Linux Mint, peut désactiver la gestion des MAJ Flatpak dans le Gestionnaire de mises à jour et le redémarrer.
 - **Configuration** : fichier YAML dans `~/.config/flattrim/flattrim.yaml`.
 - **Aide** : un onglet explique les mots utiles et le rôle de chaque onglet.
@@ -108,6 +109,7 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
     │   ├── config.py        # Gestion du fichier YAML
     │   ├── distro.py        # Détection distribution, réglages Mint
     │   ├── mintupdate.py    # Redémarrage du gestionnaire de Mint
+    │   ├── notify.py        # Vérification quotidienne et notifications
     │   ├── launcher.py      # Création des fichiers .desktop
     │   ├── timer.py         # Timer systemd
     │   └── ui/

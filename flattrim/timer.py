@@ -1,14 +1,16 @@
-"""Génération et activation du timer systemd user pour la MAJ auto de flatpak."""
+"""Timers systemd user : mise à jour automatique et notifications."""
 from __future__ import annotations
 
 import subprocess
 from pathlib import Path
 
-from flattrim import config
+from flattrim import config, launcher
 
 
 SERVICE_NAME = "flattrim-update.service"
 TIMER_NAME = "flattrim-update.timer"
+NOTIFY_SERVICE_NAME = "flattrim-notify.service"
+NOTIFY_TIMER_NAME = "flattrim-notify.timer"
 
 
 def _systemd_user_dir() -> Path:
@@ -52,28 +54,85 @@ WantedBy=timers.target
 """
 
 
-def install(cfg: config.Config) -> None:
-    """Écrit les fichiers .service/.timer et active le timer via systemctl --user."""
+def _quote(arg: str) -> str:
+    """Protège un argument de ExecStart (espaces, % et $ sont spéciaux)."""
+    for char, escaped in (("\\", "\\\\"), ('"', '\\"'), ("%", "%%"), ("$", "$$")):
+        arg = arg.replace(char, escaped)
+    return f'"{arg}"'
+
+
+def _notify_service_content() -> str:
+    # Attente : laisser la session finir de s'ouvrir.
+    # KillMode : la fenêtre ouverte par un clic doit survivre au service.
+    command = launcher.command()
+    return f"""[Unit]
+Description=FlatTrim notifications
+ConditionPathExists={command[-1].replace("%", "%%")}
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 120
+ExecStart={" ".join(_quote(a) for a in [*command, "--check"])}
+KillMode=process
+"""
+
+
+def _notify_timer_content() -> str:
+    return f"""[Unit]
+Description=FlatTrim daily check for notifications
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+Unit={NOTIFY_SERVICE_NAME}
+
+[Install]
+WantedBy=timers.target
+"""
+
+
+def _systemctl(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    return subprocess.run(["systemctl", "--user", *args],
+                          check=check, capture_output=True, text=True)
+
+
+def _install(service: str, service_text: str, timer: str, timer_text: str) -> None:
     user_dir = _systemd_user_dir()
     user_dir.mkdir(parents=True, exist_ok=True)
-    (user_dir / SERVICE_NAME).write_text(_service_content(), encoding="utf-8")
-    (user_dir / TIMER_NAME).write_text(_timer_content(cfg), encoding="utf-8")
-    subprocess.run(["systemctl", "--user", "daemon-reload"], check=True, capture_output=True, text=True)
-    subprocess.run(["systemctl", "--user", "enable", "--now", TIMER_NAME], check=True, capture_output=True, text=True)
+    (user_dir / service).write_text(service_text, encoding="utf-8")
+    (user_dir / timer).write_text(timer_text, encoding="utf-8")
+    _systemctl("daemon-reload")
+    _systemctl("enable", "--now", timer)
+
+
+def _remove(service: str, timer: str) -> None:
+    _systemctl("disable", "--now", timer, check=False)
+    for name in (timer, service):
+        (_systemd_user_dir() / name).unlink(missing_ok=True)
+    _systemctl("daemon-reload")
+
+
+def install(cfg: config.Config) -> None:
+    """Écrit les fichiers de la mise à jour automatique et active son timer."""
+    _install(SERVICE_NAME, _service_content(), TIMER_NAME, _timer_content(cfg))
 
 
 def remove() -> None:
-    """Désactive le timer et supprime les fichiers."""
-    user_dir = _systemd_user_dir()
-    subprocess.run(["systemctl", "--user", "disable", "--now", TIMER_NAME], capture_output=True, text=True)
-    for f in (TIMER_NAME, SERVICE_NAME):
-        p = user_dir / f
-        if p.exists():
-            p.unlink()
-    subprocess.run(["systemctl", "--user", "daemon-reload"], check=True, capture_output=True, text=True)
+    """Désactive la mise à jour automatique et supprime ses fichiers."""
+    _remove(SERVICE_NAME, TIMER_NAME)
+
+
+def install_notify() -> None:
+    """Active la vérification quotidienne des notifications."""
+    _install(NOTIFY_SERVICE_NAME, _notify_service_content(),
+             NOTIFY_TIMER_NAME, _notify_timer_content())
+
+
+def remove_notify() -> None:
+    """Désactive la vérification quotidienne des notifications."""
+    _remove(NOTIFY_SERVICE_NAME, NOTIFY_TIMER_NAME)
 
 
 def is_active() -> bool:
-    """Vrai si le timer est actif."""
-    proc = subprocess.run(["systemctl", "--user", "is-active", TIMER_NAME], capture_output=True, text=True)
-    return proc.stdout.strip() == "active"
+    """Vrai si le timer de mise à jour est actif."""
+    return _systemctl("is-active", TIMER_NAME, check=False).stdout.strip() == "active"

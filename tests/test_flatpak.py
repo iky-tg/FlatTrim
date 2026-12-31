@@ -151,6 +151,17 @@ class UsageTests(unittest.TestCase):
             "p.Unused": [],
         })
 
+    def test_unused_pins(self):
+        names = ("p.Platform", "p.Unused", "p.Chosen", "p.Free", "p.Sdk")
+        refs = [ref(n) for n in names]
+        states = dict(zip(names, ("purge", "purge", "full", "", "purge")))
+        usage = {r.ref: [] for r in refs} | {refs[0].ref: ["Krita"]}
+        with mock.patch.object(flatpak, "list_all", return_value=refs), \
+                mock.patch.object(flatpak, "list_usage", return_value=usage), \
+                mock.patch.object(flatpak, "list_protection", return_value={
+                    (r.ref, r.installation): states[r.id] for r in refs}):
+            self.assertEqual([r.id for r in flatpak.list_unused_pins()], ["p.Unused"])
+
     def test_nvidia_is_kept_when_driver_is_unknown(self):
         self.assertFalse(flatpak.is_inactive_nvidia(ref("p.GL32.nvidia-1-0"), set()))
         self.assertFalse(flatpak.is_inactive_nvidia(ref("p.GL32.nvidia-1-0"), {"default"}))
@@ -207,12 +218,26 @@ class UpdateTests(unittest.TestCase):
     def test_update_without_version_is_listed(self):
         fake = FakeFlatpak(
             remote_ls=(0, "app/a.b.App/x86_64/stable\t2.0\nruntime/a.b.GL/x86_64/1\n", ""),
-            list=(0, "a.b.App/x86_64/stable\t1.0\na.b.GL/x86_64/1\t\n", ""))
+            list=(0, "a.b.App/x86_64/stable\t1.0\tsystem\na.b.GL/x86_64/1\t\tsystem\n", ""))
         with fake.patch():
             updates, error = flatpak.list_updates()
         self.assertEqual(updates, [("app/a.b.App/x86_64/stable", "1.0", "2.0"),
                                    ("runtime/a.b.GL/x86_64/1", "?", "?")])
         self.assertEqual(error, "")
+
+    def test_masked_updates_are_not_listed(self):
+        def answer(*args):
+            if args[0] == "list":
+                return ("a.b.App/x86_64/stable\t1.0\tsystem\n"
+                        "a.b.GL/x86_64/1\t\tsystem\n"
+                        "a.b.Two/x86_64/1\t\tsystem\na.b.Two/x86_64/1\t\tuser\n")
+            return {"--system": "  a.b.*\n", "--user": ""}[args[1]]
+
+        out = "app/a.b.App/x86_64/stable\t2.0\nruntime/a.b.GL/x86_64/1\t\nruntime/a.b.Two/x86_64/1\t\n"
+        with FakeFlatpak(remote_ls=(0, out, "")).patch(), \
+                mock.patch.object(flatpak, "_run", side_effect=answer):
+            updates, _error = flatpak.list_updates()
+        self.assertEqual([u[0] for u in updates], ["runtime/a.b.Two/x86_64/1"])
 
     def test_failure_is_reported(self):
         with FakeFlatpak(remote_ls=(1, "", "error: no network")).patch():

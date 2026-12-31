@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
 
-from flattrim import config, distro, launcher, mintupdate, timer  # noqa: E402
+from flattrim import config, distro, launcher, mintupdate, notify, timer  # noqa: E402
 from flattrim.i18n import tr
 
 
@@ -28,6 +28,13 @@ class ConfigPanel(Gtk.Box):
         self._on_purge_pref_changed = on_purge_pref_changed
         self.cfg = config.load()
         self._building = True  # pour ne pas déclencher les sauvegardes pendant la construction
+
+        # Les réglages défilent ; le message du bas reste visible
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        scrolled = Gtk.ScrolledWindow()
+        scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scrolled.add(content)
+        self.pack_start(scrolled, True, True, 0)
 
         # --- Section Timer systemd
         frame_timer = Gtk.Frame(label=tr("cfg_title_autoupdate"))
@@ -64,7 +71,43 @@ class ConfigPanel(Gtk.Box):
         box_timer.pack_start(self.status_timer, False, False, 0)
 
         frame_timer.add(box_timer)
-        self.pack_start(frame_timer, False, False, 0)
+        content.pack_start(frame_timer, False, False, 0)
+
+        # --- Section Notifications
+        frame_notify = Gtk.Frame(label=tr("cfg_notify_title"))
+        box_notify = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_notify.set_margin_top(8)
+        box_notify.set_margin_bottom(8)
+        box_notify.set_margin_start(8)
+        box_notify.set_margin_end(8)
+
+        self.check_notify_pins = Gtk.CheckButton(label=tr("cfg_check_notify_pins"))
+        self.check_notify_pins.set_active(self.cfg.notifications.unused_pins)
+        self.check_notify_pins.connect("toggled", self._on_notify_toggled, "unused_pins")
+        box_notify.pack_start(self.check_notify_pins, False, False, 0)
+
+        row_notify = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.check_notify_updates = Gtk.CheckButton(label=tr("cfg_check_notify_updates"))
+        self.check_notify_updates.set_active(self.cfg.notifications.updates)
+        self.check_notify_updates.connect("toggled", self._on_notify_toggled, "updates")
+        row_notify.pack_start(self.check_notify_updates, True, True, 0)
+        self.btn_notify_now = Gtk.Button(label=tr("cfg_notify_now"))
+        self.btn_notify_now.set_tooltip_text(tr("cfg_notify_now_tooltip"))
+        self.btn_notify_now.connect("clicked", self._on_notify_now_clicked)
+        row_notify.pack_end(self.btn_notify_now, False, False, 0)
+        box_notify.pack_start(row_notify, False, False, 0)
+        self._notifier: notify.Notifier | None = None
+        self._update_notify_button()
+
+        hint_notify = Gtk.Label()
+        hint_notify.set_markup(
+            f"<small>{GLib.markup_escape_text(tr('cfg_notify_hint'))}</small>")
+        hint_notify.set_xalign(0)
+        hint_notify.set_line_wrap(True)
+        box_notify.pack_start(hint_notify, False, False, 0)
+
+        frame_notify.add(box_notify)
+        content.pack_start(frame_notify, False, False, 0)
 
         # --- Section Purge
         frame_purge = Gtk.Frame(label=tr("cfg_purge_title"))
@@ -80,7 +123,7 @@ class ConfigPanel(Gtk.Box):
         box_purge.pack_start(self.check_keep_dev, False, False, 0)
 
         frame_purge.add(box_purge)
-        self.pack_start(frame_purge, False, False, 0)
+        content.pack_start(frame_purge, False, False, 0)
 
         # --- Section intégration Gestionnaire de mises à jour
         frame_mint = Gtk.Frame(label=tr("cfg_mint_title"))
@@ -122,7 +165,7 @@ class ConfigPanel(Gtk.Box):
             box_mint.pack_start(info, False, False, 0)
 
         frame_mint.add(box_mint)
-        self.pack_start(frame_mint, False, False, 0)
+        content.pack_start(frame_mint, False, False, 0)
 
         # --- Section Lanceurs
         frame_launchers = Gtk.Frame(label=tr("cfg_launchers_title"))
@@ -146,7 +189,7 @@ class ConfigPanel(Gtk.Box):
         box_launchers.pack_start(self.check_desktop, False, False, 0)
 
         frame_launchers.add(box_launchers)
-        self.pack_start(frame_launchers, False, False, 0)
+        content.pack_start(frame_launchers, False, False, 0)
 
         # --- Section Langue
         frame_language = Gtk.Frame(label=tr("cfg_language_title"))
@@ -176,7 +219,7 @@ class ConfigPanel(Gtk.Box):
         box_language.pack_start(hint_lang, False, False, 0)
 
         frame_language.add(box_language)
-        self.pack_start(frame_language, False, False, 0)
+        content.pack_start(frame_language, False, False, 0)
 
         # --- Crédits
         frame_credits = Gtk.Frame(label=tr("cfg_credits_title"))
@@ -235,7 +278,7 @@ class ConfigPanel(Gtk.Box):
         box_credits.pack_start(lbl_link, False, False, 0)
 
         frame_credits.add(box_credits)
-        self.pack_start(frame_credits, False, False, 0)
+        content.pack_start(frame_credits, False, False, 0)
 
         # --- Zone de log / message
         self.info_label = Gtk.Label(label="")
@@ -342,6 +385,54 @@ class ConfigPanel(Gtk.Box):
                 timer.install(self.cfg)
             except Exception as e:  # noqa: BLE001
                 self._flash(tr("cfg_flash_error", error=str(e)), is_error=True)
+
+    def _update_notify_button(self) -> None:
+        wanted = self.cfg.notifications
+        self.btn_notify_now.set_sensitive(wanted.unused_pins or wanted.updates)
+
+    def _on_notify_toggled(self, btn: Gtk.CheckButton, name: str) -> None:
+        if self._building:
+            return
+        wanted = self.cfg.notifications
+        setattr(wanted, name, btn.get_active())
+        try:
+            if wanted.unused_pins or wanted.updates:
+                timer.install_notify()
+            else:
+                timer.remove_notify()
+        except Exception as e:  # noqa: BLE001
+            setattr(wanted, name, not btn.get_active())
+            self._set_active_silently(btn, not btn.get_active())
+            error = getattr(e, "stderr", None) or e
+            self._flash(tr("cfg_flash_timer_error", error=str(error)), is_error=True)
+        else:
+            self._save()
+            self._flash(tr("cfg_flash_pref_saved"))
+        self._update_notify_button()
+
+    def _on_notify_now_clicked(self, _btn: Gtk.Button) -> None:
+        self.btn_notify_now.set_sensitive(False)
+        threading.Thread(target=self._worker_notify_now, daemon=True).start()
+
+    def _worker_notify_now(self) -> None:
+        GLib.idle_add(self._notify_now_done, *notify.check(self.cfg, everything=True))
+
+    def _notify_now_done(self, messages, state, errors) -> bool:
+        self._update_notify_button()
+        if not messages and not errors:
+            messages = [notify.Message(tr("notify_nothing_title"),
+                                       tr("notify_nothing_body"))]
+        try:
+            if self._notifier is None:
+                self._notifier = notify.Notifier()
+            for message in messages:
+                self._notifier.send(message)
+            notify.save_state(state)
+        except Exception as e:  # noqa: BLE001
+            errors = [*errors, str(e)]
+        if errors:
+            self._flash(tr("cfg_flash_error", error=errors[0]), is_error=True)
+        return False
 
     def _on_keep_dev_toggled(self, btn: Gtk.CheckButton) -> None:
         if self._building:

@@ -26,7 +26,8 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 - `protect(ref)` / `unprotect(ref)` — `flatpak pin` (purge) + `flatpak mask` (updates).
 - `list_protection(runtimes)` — "full" (masked), "purge" (pinned only, which flatpak does itself for explicitly installed runtimes) or none.
 - `list_usage(runtimes)` — apps that use each runtime: their runtime, their extensions, and the extensions of those. Nvidia runtimes that do not match the loaded driver are ignored.
-- `list_updates()` — available updates, and the error if the check failed.
+- `list_unused_pins()` — pinned runtimes that seem unused.
+- `list_updates()` — available updates without the masked refs, and the error if the check failed.
 - `list_removals()` — apps and runtimes removed recently by any tool, from `flatpak history`.
 
 **Orphan detection**:
@@ -38,7 +39,7 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 
 ### `config.py`
 
-Dataclasses `Config`, `AutoUpdate`, `Purge` serialized to YAML in `~/.config/flattrim/flattrim.yaml`.
+Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications` serialized to YAML in `~/.config/flattrim/flattrim.yaml`.
 
 ### `distro.py`
 
@@ -55,6 +56,12 @@ Generates `.desktop` files in `~/.local/share/applications/` (menu) and `~/Burea
 ### `timer.py`
 
 Generates `flattrim-update.service` and `flattrim-update.timer` in `~/.config/systemd/user/`. Activates via `systemctl --user enable --now`.
+
+`flattrim-notify.service` and `flattrim-notify.timer` run `run.py --check` once a day. `KillMode=process` lets the window opened by a click outlive the service.
+
+### `notify.py`
+
+`check()` looks for unused pinned runtimes and available updates, and only returns what was not reported yet (state in `~/.local/state/flattrim/notified.json`). `Notifier` talks to `org.freedesktop.Notifications` through Gio, without GTK or libnotify. A click only reaches a living process, so `run_check()` waits up to 6 hours, then starts `run.py --tab <tab>`. If FlatTrim is already open, that second launch asks it, with the `show-tab` action, to come to the front.
 
 ## UI layer
 
@@ -120,7 +127,7 @@ The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python m
 
 It also runs `python3 -m flattrim.i18n` to verify that the EN and FR translation dictionaries have the same set of keys.
 
-Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file) and `test_ui.py` (panels, needs a display):
+Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when) and `test_ui.py` (panels, needs a display):
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 
