@@ -337,6 +337,10 @@ class ConfigPanel(Gtk.Box):
 
         # --- État initial du timer
         self._building = False
+        try:
+            timer.refresh(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            print("Service de mise à jour non mis à niveau :", e)
         self._update_timer_status()
         # La date a pu passer depuis : la relire quand l'onglet s'affiche
         self.connect("map", lambda _panel: self._update_timer_status())
@@ -355,7 +359,9 @@ class ConfigPanel(Gtk.Box):
                 elif when := timer.next_run():
                     self.status_timer.set_text(_next_run_text(when))
                 else:
-                    self.status_timer.set_text(tr("cfg_timer_running"))
+                    waiting = timer.is_waiting_for_network()
+                    self.status_timer.set_text(
+                        tr("cfg_timer_waiting" if waiting else "cfg_timer_running"))
                     if not self._status_refresh:
                         self._status_refresh = GLib.timeout_add_seconds(
                             5, self._refresh_timer_status)
