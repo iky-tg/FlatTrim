@@ -146,6 +146,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "pins_tooltip_pin": "Click to pin (protect)",
         "pins_tooltip_unpin": "Click to unpin",
         "pins_purge_only": "never purged, still updated",
+        "pins_note_add": "Add a note",
+        "pins_note_edit": "Edit note",
+        "pins_note_tooltip": "Remember why this runtime is pinned",
+        "pins_note_placeholder": "For example: used to build my app",
+        "pins_note_save": "Save",
         "pins_usage_searching": "Looking for apps that use it…",
         "pins_used_by": "Used by: {apps}",
         "pins_used_by_more": "{apps} and {count} more",
@@ -269,7 +274,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_pins": (
             "• Shows which apps use each runtime.\n"
             "• “Pin” protects a runtime: it is no longer offered for purge, but it is no longer updated either, including for security fixes. Keep this for the runtimes you really need.\n"
-            "• “never purged, still updated” means that the runtime is only pinned in Flatpak."
+            "• “never purged, still updated” means that the runtime is only pinned in Flatpak.\n"
+            "• “Add a note” on a pinned runtime helps you remember why you keep it. The search also looks in the notes. If you unpin the runtime, its note is hidden, and comes back if you pin it again."
         ),
         "help_history": (
             "• Lists installs, updates and removals, by any tool, even those the system log has forgotten.\n"
@@ -419,6 +425,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "pins_tooltip_pin": "Cliquer pour épingler (protéger)",
         "pins_tooltip_unpin": "Cliquer pour désépingler",
         "pins_purge_only": "jamais purgé, mais mis à jour",
+        "pins_note_add": "Ajouter une note",
+        "pins_note_edit": "Modifier la note",
+        "pins_note_tooltip": "Pour se rappeler pourquoi ce runtime est épinglé",
+        "pins_note_placeholder": "Par exemple : sert à compiler mon application",
+        "pins_note_save": "Enregistrer",
         "pins_usage_searching": "Recherche des applications qui l'utilisent…",
         "pins_used_by": "Utilisé par : {apps}",
         "pins_used_by_more": "{apps} et {count} autre(s)",
@@ -542,7 +553,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_pins": (
             "• Indique quelles applications utilisent chaque runtime.\n"
             "• « Épingler » protège un runtime : il n'est plus proposé à la purge, mais il n'est plus mis à jour non plus, même pour la sécurité. À réserver aux runtimes dont vous avez vraiment besoin.\n"
-            "• « jamais purgé, mais mis à jour » signifie que le runtime est seulement épinglé dans Flatpak."
+            "• « jamais purgé, mais mis à jour » signifie que le runtime est seulement épinglé dans Flatpak.\n"
+            "• « Ajouter une note » sur un runtime épinglé aide à se rappeler pourquoi vous le gardez. La recherche regarde aussi dans les notes. Si vous désépinglez le runtime, sa note est masquée, et revient si vous l'épinglez de nouveau."
         ),
         "help_history": (
             "• Liste les installations, mises à jour et suppressions, quel que soit l'outil, même celles que le journal du système a oubliées.\n"
