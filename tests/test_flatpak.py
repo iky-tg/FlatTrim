@@ -105,12 +105,29 @@ class ProtectionTests(unittest.TestCase):
             flatpak.unprotect(ref("a.b.C"))
         self.assertIn(["pin", "--system", "--remove", "runtime/a.b.C/x86_64/1"], fake.calls)
 
+    def test_allow_updates_keeps_the_pin_and_removes_the_mask(self):
+        masks = ["  a.b.C/x86_64/1\n", ""]  # avant, puis après le retrait
+        fake = FakeFlatpak(pin=(0, "  runtime/a.b.C/x86_64/1\n", ""))
+        with fake.patch(), mock.patch.object(
+                flatpak, "_patterns", side_effect=lambda command, _inst: (
+                    ["runtime/a.b.C/x86_64/1"] if command == "pin"
+                    else masks.pop(0).split())):
+            flatpak.allow_updates(ref("a.b.C"))
+        self.assertEqual(fake.calls, [["mask", "--system", "--remove", "a.b.C/x86_64/1"]])
+
+    def test_allow_updates_pins_before_unmasking(self):
+        fake = FakeFlatpak(mask=(0, "  a.b.*\n  a.b.C/x86_64/1\n", ""))
+        with fake.patch(), self.assertRaisesRegex(RuntimeError, "wider pattern"):
+            flatpak.allow_updates(ref("a.b.C"))
+        self.assertLess(fake.calls.index(["pin", "--system", "runtime/a.b.C/x86_64/1"]),
+                        fake.calls.index(["mask", "--system", "--remove", "a.b.C/x86_64/1"]))
+
     def test_protection_states(self):
-        fake = FakeFlatpak(mask=(0, "  a.b.Full/x86_64/1\n", ""),
-                           pin=(0, "  runtime/a.b.Pin/x86_64/1\n", ""))
+        fake = FakeFlatpak(mask=(0, "  a.b.Full/x86_64/1\n  a.b.Mask/x86_64/1\n", ""),
+                           pin=(0, "  runtime/a.b.Pin/x86_64/1\n  runtime/a.b.Full/x86_64/1\n", ""))
         with fake.patch():
-            states = flatpak.list_protection([ref(n) for n in ("a.b.Full", "a.b.Pin", "a.b.Pin2")])
-        self.assertEqual(list(states.values()), ["full", "purge", ""])
+            states = flatpak.list_protection([ref(n) for n in ("a.b.Full", "a.b.Pin", "a.b.Pin2", "a.b.Mask")])
+        self.assertEqual(list(states.values()), ["full", "purge", "", "mask"])
 
     def test_patterns(self):
         for pattern, expected in (("a.b.C", True), ("a.b.*", True), ("runtime/a.b.C//1", True),

@@ -27,7 +27,7 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 
 ## Code structure
 
-- `flattrim/flatpak.py` — `flatpak list` parsing, orphan detection, protection (`protect`/`unprotect`), auth cancellation handling.
+- `flattrim/flatpak.py` — `flatpak list` parsing, orphan detection, protection (`protect`/`allow_updates`/`unprotect`), auth cancellation handling.
 - `flattrim/config.py` — read/write YAML config in `~/.config/flattrim/`.
 - `flattrim/distro.py` — distribution detection, `mintupdate` integration (Linux Mint only).
 - `flattrim/mintupdate.py` — restarts mintupdate, unless it is working.
@@ -44,7 +44,7 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 
 1. **Orphan detection**: flatpak decides. FlatTrim runs `flatpak uninstall --unused` without `-y` and without stdin, so flatpak prints its list and then answers "no" itself. SDKs and masked refs are removed from that list.
 2. **Purge**: recompute the unused list, then run `flatpak uninstall --no-related <refs>` on the checked refs that are still in it. Never run `--unused -y`: it ignores the user's selection.
-3. **Protection (pinning)**: `flatpak pin` prevents the purge, `flatpak mask` prevents updates. FlatTrim sets both. `mask` alone does **not** protect from `--unused`.
+3. **Protection (pinning)**: `flatpak pin` prevents the purge, `flatpak mask` prevents updates. The user chooses for each runtime: pin only, or both. `mask` alone does **not** protect from `--unused`.
 4. **SDK protected by default**: runtimes whose ID ends with `.Sdk` are never proposed for purge (they are development tools).
 5. **Auth cancellations**: intercepted by `_is_auth_cancelled()` in `flatpak.py` and treated as non-events (raises `AuthCancelled`, handled silently in the UI).
 6. **Forgotten data**: it may be irreplaceable. Nothing is checked in advance, folders only go to the trash (never deleted, even if the trash is unavailable), and if `flatpak list` fails nothing is listed.

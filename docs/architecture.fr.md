@@ -25,7 +25,8 @@ Le cœur du projet. Gère toutes les interactions avec `flatpak` via `subprocess
 - `list_unused(runtimes)` — runtimes que flatpak juge inutilisés, par installation et architecture.
 - `uninstall_commands(refs)` — commandes qui suppriment exactement ces refs.
 - `protect(ref)` / `unprotect(ref)` — `flatpak pin` (purge) + `flatpak mask` (mises à jour).
-- `list_protection(runtimes)` — « full » (masqué), « purge » (épinglé seulement, ce que flatpak fait d'office pour un runtime installé explicitement) ou rien.
+- `allow_updates(ref)` — épinglé mais pas masqué : jamais purgé, toujours mis à jour.
+- `list_protection(runtimes)` — « full » (épinglé et masqué), « purge » (épinglé seulement, ce que flatpak fait aussi d'office pour un runtime installé explicitement), « mask » (masqué seulement, donc un nettoyage peut encore le supprimer) ou rien.
 - `list_usage(runtimes)` — applications qui utilisent chaque runtime : leur runtime, leurs extensions, et les extensions de ceux-ci. Les runtimes Nvidia qui ne correspondent pas au pilote chargé sont ignorés.
 - `list_unused_pins()` — runtimes épinglés qui semblent inutilisés.
 - `list_updates()` — mises à jour disponibles sans les refs masquées, et l'erreur si la vérification a échoué.
@@ -146,7 +147,7 @@ Cette commande supprime tout ce que flatpak juge inutilisé, quelles que soient 
 Un SDK (`org.*.Sdk`) est un outil de développement, jamais référencé par une app. Sans le filtre `keep_dev_tools`, il apparaîtrait comme orphelin. Le filtre évite de proposer à la purge des outils nécessaires au développement.
 
 **Pourquoi à la fois `flatpak pin` et `flatpak mask` ?**
-`pin` empêche `--unused` de supprimer un runtime, `mask` empêche les mises à jour. Aucun ne fait le travail de l'autre. Les deux sont officiels, donc la protection vaut aussi en dehors de FlatTrim.
+`pin` empêche `--unused` de supprimer un runtime, `mask` empêche les mises à jour. Aucun ne fait le travail de l'autre, donc l'utilisateur choisit pour chaque runtime : `pin` seul garde les correctifs de sécurité, les deux figent la version. Les deux sont officiels, donc la protection vaut aussi en dehors de FlatTrim.
 
 **Pourquoi Python + PyGObject plutôt que Go + gotk3 ?**
 `gotk3` est mal maintenu (versions cassées, API instable). PyGObject est le binding officiel maintenu par le projet GNOME. Le passage à Python a éliminé toute une classe de problèmes de compilation.

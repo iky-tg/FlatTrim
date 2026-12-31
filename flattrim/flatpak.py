@@ -243,20 +243,43 @@ def protect(r: Ref) -> None:
         raise
 
 
-def unprotect(r: Ref) -> None:
-    """Retire la protection d'un runtime (`mask` et `pin`).
+def allow_updates(r: Ref) -> None:
+    """Garde un runtime épinglé (`pin`), mais le laisse se mettre à jour.
+
+    L'épingle est posée avant de retirer le masque : une annulation ne laisse
+    jamais le runtime moins protégé qu'avant.
     Lève AuthCancelled si l'utilisateur annule l'authentification."""
+    pattern = f"runtime/{r.ref}"
+    if pattern not in _patterns("pin", r.installation):
+        _run("pin", _installation_flag(r.installation), pattern)
+    _remove_patterns("mask", r)
+    if is_masked(r.ref, list_masked_patterns([r])):
+        # Masqué aussi par un motif plus large, à retirer à la main.
+        raise RuntimeError(f"flatpak mask: {r.ref} matches a wider pattern")
+
+
+def _remove_patterns(command: str, r: Ref) -> bool:
+    """Retire les motifs `mask` ou `pin` qui visent exactement `r`.
+    Retourne False s'il n'y en avait pas."""
     names = (r.ref, f"runtime/{r.ref}")
+    installations = {r.installation}
+    if command == "mask":
+        # Les anciennes versions masquaient toujours dans l'installation système.
+        installations.add("system")
     found = False
-    # Les anciennes versions masquaient toujours dans l'installation système.
-    targets = [("mask", inst) for inst in sorted({"system", r.installation})]
-    targets.append(("pin", r.installation))
-    for command, inst in targets:
+    for inst in sorted(installations):
         for pattern in _patterns(command, inst):
             if pattern in names:
                 _run(command, _installation_flag(inst), "--remove", pattern)
                 found = True
-    if not found:
+    return found
+
+
+def unprotect(r: Ref) -> None:
+    """Retire la protection d'un runtime (`mask` et `pin`).
+    Lève AuthCancelled si l'utilisateur annule l'authentification."""
+    found = [_remove_patterns(command, r) for command in ("mask", "pin")]
+    if not any(found):
         # Protégé par un motif plus large (ex: org.foo.*), à retirer à la main.
         raise RuntimeError(f"flatpak mask/pin: no exact pattern for {r.ref}")
 
@@ -278,21 +301,19 @@ def is_masked(ref: str, patterns: list[str], kind: str = "runtime") -> bool:
 def list_protection(runtimes: list[Ref]) -> dict[tuple[str, str], str]:
     """Protection de chaque runtime, par (ref, installation).
 
-    "full" : ni purgé ni mis à jour (mask). "purge" : jamais purgé, mais mis à
-    jour (pin seul, posé d'office par flatpak sur un runtime installé
-    explicitement). "" : aucune."""
+    "full" : ni purgé ni mis à jour (pin et mask). "purge" : jamais purgé, mais
+    mis à jour (pin seul, posé aussi d'office par flatpak sur un runtime
+    installé explicitement). "mask" : plus mis à jour, mais un nettoyage
+    automatique peut le supprimer (mask seul). "" : aucune."""
     masked = list_masked_patterns(runtimes)
     pinned = {inst: _patterns("pin", inst)
               for inst in {r.installation for r in runtimes}}
     result = {}
     for r in runtimes:
-        if is_masked(r.ref, masked):
-            state = "full"
-        elif is_masked(r.ref, pinned[r.installation]):
-            state = "purge"
-        else:
-            state = ""
-        result[(r.ref, r.installation)] = state
+        result[(r.ref, r.installation)] = {
+            (True, True): "full", (True, False): "purge",
+            (False, True): "mask", (False, False): "",
+        }[is_masked(r.ref, pinned[r.installation]), is_masked(r.ref, masked)]
     return result
 
 
@@ -376,8 +397,9 @@ def list_usage(runtimes: list[Ref]) -> dict[str, list[str]]:
 def is_unused_pin(r: Ref, state: str, apps: list[str]) -> bool:
     """Vrai pour un runtime épinglé que rien n'utilise.
 
-    Seulement épinglé ("purge"), pas protégé par FlatTrim qui masque aussi :
-    sans doute épinglé d'office par flatpak, donc à signaler."""
+    Seulement épinglé ("purge") : flatpak le fait souvent d'office, et un ancien
+    pilote peut rester ainsi des mois, donc à signaler. "full" est toujours un
+    choix de l'utilisateur."""
     return state == "purge" and not apps and not is_dev_tool(r)
 
 
