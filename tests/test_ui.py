@@ -312,7 +312,8 @@ class PanelTests(unittest.TestCase):
         with mock.patch.multiple(
                 config_panel.timer, is_active=lambda: True,
                 install=lambda cfg: shown.update(when=dates[cfg.auto_update.schedule]),
-                next_run=lambda: shown["when"]):
+                next_run=lambda: shown["when"],
+                is_waiting_for_network=lambda: shown.get("waiting", False)):
             panel = config_panel.ConfigPanel()
             self.assertEqual(panel.status_timer.get_text(), "No update scheduled")
             panel.check_auto.set_active(True)
@@ -325,6 +326,10 @@ class PanelTests(unittest.TestCase):
             shown["when"] = None  # systemd n'a plus de date pendant l'exécution
             panel._update_timer_status()
             self.assertEqual(panel.status_timer.get_text(), "Mise à jour en cours…")
+            shown["waiting"] = True
+            panel._update_timer_status()
+            self.assertEqual(panel.status_timer.get_text(),
+                             "Mise à jour en attente du réseau…")
             GLib.source_remove(panel._status_refresh)
 
     def test_unchecked_orphans_stay_unchecked(self):
