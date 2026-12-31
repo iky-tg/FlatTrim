@@ -40,6 +40,26 @@ class PanelTests(unittest.TestCase):
         self.assertFalse(config.load().auto_update.enabled)
         self.assertIn("no <systemd>", panel.info_label.get_text())
 
+    def test_notification_timer_follows_the_two_boxes(self):
+        panel = config_panel.ConfigPanel()
+        self.assertFalse(panel.btn_notify_now.get_sensitive())
+        with mock.patch.multiple(config_panel.timer, install_notify=mock.DEFAULT,
+                                 remove_notify=mock.DEFAULT) as calls:
+            panel.check_notify_pins.set_active(True)
+            panel.check_notify_updates.set_active(True)
+            self.assertTrue(panel.btn_notify_now.get_sensitive())
+            panel.check_notify_pins.set_active(False)
+            calls["remove_notify"].assert_not_called()
+            self.assertTrue(config.load().notifications.updates)
+            panel.check_notify_updates.set_active(False)
+            calls["remove_notify"].assert_called_once_with()
+            self.assertFalse(panel.btn_notify_now.get_sensitive())
+            calls["install_notify"].side_effect = RuntimeError("no systemd")
+            panel.check_notify_pins.set_active(True)
+        self.assertFalse(panel.check_notify_pins.get_active())
+        self.assertFalse(config.load().notifications.unused_pins)
+        self.assertIn("no systemd", panel.info_label.get_text())
+
     def test_failed_check_is_not_up_to_date(self):
         panel = update.UpdatePanel()
         with mock.patch.object(flatpak, "list_updates", return_value=([], "no network")):

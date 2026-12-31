@@ -50,6 +50,7 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 - **Safe purge**: list of orphan runtimes with checkboxes. The list is the one Flatpak itself considers unused, and only the checked rows are removed. The tab also lists recent removals made by any tool.
 - **Protection**: protect runtimes with `flatpak pin` (never purged) and `flatpak mask` (never updated). The tab shows which apps use each runtime and reports pinned runtimes that seem unused. Useful for packages needed by apps installed outside Flatpak (e.g. via APT).
 - **Automation**: generates a systemd user timer to update Flatpak at your chosen frequency (daily, weekly, monthly).
+- **Notifications**: once a day, even when the window is closed, tells you when a pinned runtime seems unused or when updates are available. A click opens the right tab. Enable them in Configuration.
 - **System integration**: install/uninstall launchers (application menu and desktop). On Linux Mint, can disable Flatpak update handling in the Update Manager and restart it.
 - **Configuration**: YAML file in `~/.config/flattrim/flattrim.yaml`.
 - **Help**: a tab explains the useful words and what each tab does.
@@ -106,6 +107,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │   ├── config.py        # YAML config file
     │   ├── distro.py        # distribution detection, Mint integration
     │   ├── mintupdate.py    # Mint Update Manager restart
+    │   ├── notify.py        # Daily check and notifications
     │   ├── launcher.py      # .desktop file creation
     │   ├── timer.py         # systemd timer
     │   └── ui/

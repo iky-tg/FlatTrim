@@ -254,13 +254,14 @@ def unprotect(r: Ref) -> None:
         raise RuntimeError(f"flatpak mask/pin: no exact pattern for {r.ref}")
 
 
-def is_masked(ref: str, patterns: list[str]) -> bool:
-    """Vrai si le runtime `ref` (ID/arch/branche) correspond à un motif
+def is_masked(ref: str, patterns: list[str], kind: str = "runtime") -> bool:
+    """Vrai si `ref` (ID/arch/branche, de type `kind`) correspond à un motif
     `flatpak mask` ou `flatpak pin`. Une partie vide ou absente accepte tout."""
+    other = "app/" if kind == "runtime" else "runtime/"
     for pattern in patterns:
-        if pattern.startswith("app/"):
+        if pattern.startswith(other):
             continue
-        parts = pattern.removeprefix("runtime/").split("/")
+        parts = pattern.removeprefix(f"{kind}/").split("/")
         if all(not part or fnmatch.fnmatchcase(value, part)
                for value, part in zip(ref.split("/"), parts)):
             return True
@@ -365,6 +366,25 @@ def list_usage(runtimes: list[Ref]) -> dict[str, list[str]]:
     return {ref: sorted(names, key=str.casefold) for ref, names in usage.items()}
 
 
+def is_unused_pin(r: Ref, state: str, apps: list[str]) -> bool:
+    """Vrai pour un runtime épinglé que rien n'utilise.
+
+    Seulement épinglé ("purge"), pas protégé par FlatTrim qui masque aussi :
+    sans doute épinglé d'office par flatpak, donc à signaler."""
+    return state == "purge" and not apps and not is_dev_tool(r)
+
+
+def list_unused_pins() -> list[Ref]:
+    """Runtimes épinglés qui semblent inutilisés."""
+    runtimes = [r for r in list_all() if r.kind == "runtime"]
+    protection = list_protection(runtimes)
+    if "purge" not in protection.values():
+        return []
+    usage = list_usage(runtimes)
+    return [r for r in runtimes if is_unused_pin(
+        r, protection[(r.ref, r.installation)], usage[r.ref])]
+
+
 def find_orphans(keep_dev_tools: bool = True) -> Usage:
     """Liste les refs installées et les orphelins proposés à la purge.
 
@@ -413,6 +433,8 @@ def _parse_versions(output: str) -> dict[str, str]:
 def list_updates() -> tuple[list[tuple[str, str, str]], str]:
     """Retourne ([(ref, version installée, version disponible)], erreur).
 
+    Les refs masquées sont retirées : `remote-ls --updates` les liste, mais
+    `flatpak update` ne les met jamais à jour.
     `erreur` est vide si la vérification a réussi. Elle peut accompagner une
     liste partielle, par exemple quand un seul dépôt est injoignable."""
     proc = subprocess.run(
@@ -423,17 +445,26 @@ def list_updates() -> tuple[list[tuple[str, str, str]], str]:
     if proc.returncode != 0:
         error = proc.stderr.strip() or f"code {proc.returncode}"
     remote = _parse_versions(proc.stdout)
-    local = {
-        ref.removeprefix("app/").removeprefix("runtime/"): version
-        for ref, version in _parse_versions(
-            _run("list", "--columns=ref,version")).items()
-    }
-    updates = [
-        (ref,
-         local.get(ref.removeprefix("app/").removeprefix("runtime/")) or "?",
-         version or "?")
-        for ref, version in remote.items()
-    ]
+    if not remote:
+        return [], error
+    local: dict[str, str] = {}
+    installations: dict[str, set[str]] = {}
+    for line in _run("list", "--columns=ref,version,installation").splitlines():
+        cells = [c.strip() for c in line.split("\t")] + ["", ""]
+        name = cells[0].removeprefix("app/").removeprefix("runtime/")
+        local[name] = cells[1]
+        installations.setdefault(name, set()).add(cells[2] or "system")
+    masked = {inst: _patterns("mask", inst)
+              for inst in set().union(*installations.values())}
+    updates = []
+    for ref, version in remote.items():
+        kind = "app" if ref.startswith("app/") else "runtime"
+        name = ref.removeprefix("app/").removeprefix("runtime/")
+        # Installée à deux endroits : ignorée seulement si masquée partout
+        places = installations.get(name)
+        if places and all(is_masked(name, masked[i], kind) for i in places):
+            continue
+        updates.append((ref, local.get(name) or "?", version or "?"))
     return updates, error
 
 

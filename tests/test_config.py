@@ -20,6 +20,7 @@ class ConfigTests(unittest.TestCase):
         cfg = config.Config(language="fr")
         cfg.auto_update.hour = 0
         cfg.purge.keep_dev_tools = False
+        cfg.notifications.updates = True
         config.save(cfg, self.path)
         self.assertEqual(config.load(self.path), cfg)
 

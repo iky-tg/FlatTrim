@@ -27,7 +27,8 @@ Le cœur du projet. Gère toutes les interactions avec `flatpak` via `subprocess
 - `protect(ref)` / `unprotect(ref)` — `flatpak pin` (purge) + `flatpak mask` (mises à jour).
 - `list_protection(runtimes)` — « full » (masqué), « purge » (épinglé seulement, ce que flatpak fait d'office pour un runtime installé explicitement) ou rien.
 - `list_usage(runtimes)` — applications qui utilisent chaque runtime : leur runtime, leurs extensions, et les extensions de ceux-ci. Les runtimes Nvidia qui ne correspondent pas au pilote chargé sont ignorés.
-- `list_updates()` — mises à jour disponibles, et l'erreur si la vérification a échoué.
+- `list_unused_pins()` — runtimes épinglés qui semblent inutilisés.
+- `list_updates()` — mises à jour disponibles sans les refs masquées, et l'erreur si la vérification a échoué.
 - `list_removals()` — applications et runtimes supprimés récemment par n'importe quel outil, d'après `flatpak history`.
 
 **Détection des orphelins** :
@@ -41,7 +42,7 @@ orphelins  = inutilisés - refs masquées - SDK (si keep_dev_tools)
 
 ### `config.py`
 
-Dataclasses `Config`, `AutoUpdate`, `Purge` sérialisées en YAML dans `~/.config/flattrim/flattrim.yaml`.
+Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications` sérialisées en YAML dans `~/.config/flattrim/flattrim.yaml`.
 
 ### `distro.py`
 
@@ -58,6 +59,12 @@ Génère des fichiers `.desktop` dans `~/.local/share/applications/` (menu) et `
 ### `timer.py`
 
 Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/systemd/user/`. Active via `systemctl --user enable --now`.
+
+`flattrim-notify.service` et `flattrim-notify.timer` lancent `run.py --check` une fois par jour. `KillMode=process` laisse la fenêtre ouverte par un clic survivre au service.
+
+### `notify.py`
+
+`check()` cherche les runtimes épinglés inutilisés et les mises à jour disponibles, et ne retourne que ce qui n'a pas encore été signalé (état dans `~/.local/state/flattrim/notified.json`). `Notifier` parle à `org.freedesktop.Notifications` par Gio, sans GTK ni libnotify. Un clic n'atteint qu'un processus vivant : `run_check()` attend donc jusqu'à 6 heures, puis lance `run.py --tab <onglet>`. Si FlatTrim est déjà ouvert, ce second lancement lui demande, par l'action `show-tab`, de passer au premier plan.
 
 ## Couche interface
 
@@ -127,7 +134,7 @@ La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque mod
 
 Elle exécute aussi `python3 -m flattrim.i18n` pour vérifier que les dictionnaires de traduction EN et FR ont le même ensemble de clés.
 
-Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration) et `test_ui.py` (onglets, nécessite un affichage) :
+Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand) et `test_ui.py` (onglets, nécessite un affichage) :
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

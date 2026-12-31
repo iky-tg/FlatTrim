@@ -139,6 +139,12 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_timer_active": "Systemd timer : active",
         "cfg_timer_inactive": "Systemd timer : inactive",
         "cfg_timer_error": "Timer : error ({error})",
+        "cfg_notify_title": "Notifications",
+        "cfg_check_notify_pins": "Tell me when a pinned runtime seems unused",
+        "cfg_check_notify_updates": "Tell me when updates are available",
+        "cfg_notify_hint": "Checked once a day, even when FlatTrim is closed. The same thing is only reported once.",
+        "cfg_notify_now": "Check now",
+        "cfg_notify_now_tooltip": "Shows everything there is to report, even if already reported",
         "cfg_purge_title": "Purge",
         "cfg_check_keep_dev": "Never propose SDKs (org.*.Sdk) for purge",
         "cfg_mint_title": "Update Manager",
@@ -207,11 +213,19 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help_config": (
             "• Automatic update: updates your Flatpaks every day, week or month, at the chosen hour.\n"
+            "• Notifications: once a day, tells you when a pinned runtime seems unused or when updates are available. Click the notification to open the right tab.\n"
             "• SDKs: these development tools are not offered for purge, unless you uncheck the option.\n"
             "• Update Manager: on Linux Mint, chooses whether it also handles Flatpak updates. Restart it to apply the change now.\n"
             "• Launchers and language: adds FlatTrim to the menu or the desktop, and changes the interface language after a restart."
         ),
         "help_license": "MIT License",
+        # Notifications
+        "notify_pins_title": "Pinned runtimes that seem unused: {count}",
+        "notify_pins_body": "{names} ({size}). If you no longer need them, unpin them in FlatTrim.",
+        "notify_updates_title": "Flatpak updates available: {count}",
+        "notify_open": "Open FlatTrim",
+        "notify_nothing_title": "Nothing to report",
+        "notify_nothing_body": "Notifications work. A notification will appear when there is something new.",
         # Journal (widgets)
         "log_title": "Log",
         "log_copy": "Copy",
@@ -333,6 +347,12 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_timer_active": "Timer systemd : actif",
         "cfg_timer_inactive": "Timer systemd : inactif",
         "cfg_timer_error": "Timer : erreur ({error})",
+        "cfg_notify_title": "Notifications",
+        "cfg_check_notify_pins": "Me prévenir quand un runtime épinglé semble inutilisé",
+        "cfg_check_notify_updates": "Me prévenir quand des mises à jour sont disponibles",
+        "cfg_notify_hint": "Vérification une fois par jour, même quand FlatTrim est fermé. Une même chose n'est signalée qu'une fois.",
+        "cfg_notify_now": "Vérifier maintenant",
+        "cfg_notify_now_tooltip": "Affiche tout ce qu'il y a à signaler, même ce qui l'a déjà été",
         "cfg_purge_title": "Purge",
         "cfg_check_keep_dev": "Ne jamais proposer les SDK (org.*.Sdk) à la purge",
         "cfg_mint_title": "Gestionnaire de mises à jour",
@@ -401,11 +421,19 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help_config": (
             "• Mise à jour automatique : met à jour vos Flatpak chaque jour, semaine ou mois, à l'heure choisie.\n"
+            "• Notifications : une fois par jour, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. Cliquez sur la notification pour ouvrir le bon onglet.\n"
             "• SDK : ces outils de développement ne sont pas proposés à la purge, sauf si vous décochez l'option.\n"
             "• Gestionnaire de mises à jour : sur Linux Mint, choisit s'il s'occupe aussi des mises à jour Flatpak. Redémarrez-le pour appliquer le changement tout de suite.\n"
             "• Lanceurs et langue : ajoute FlatTrim au menu ou au bureau, et change la langue de l'interface après un redémarrage."
         ),
         "help_license": "Licence MIT",
+        # Notifications
+        "notify_pins_title": "Runtimes épinglés qui semblent inutilisés : {count}",
+        "notify_pins_body": "{names} ({size}). Si vous n'en avez plus besoin, désépinglez-les dans FlatTrim.",
+        "notify_updates_title": "Mises à jour Flatpak disponibles : {count}",
+        "notify_open": "Ouvrir FlatTrim",
+        "notify_nothing_title": "Rien à signaler",
+        "notify_nothing_body": "Les notifications fonctionnent. Une notification apparaîtra quand il y aura du nouveau.",
         # Journal (widgets)
         "log_title": "Journal",
         "log_copy": "Copier",
