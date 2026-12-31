@@ -70,22 +70,27 @@ Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/sy
 
 `flatpak history` lit le journal système, qui efface ses plus vieilles entrées. `sync()` recopie les installations, mises à jour et suppressions dans `~/.local/state/flattrim/history.db` (SQLite). Les dates sont enregistrées en UTC, pour qu'une même opération ne soit jamais enregistrée deux fois. `sync()` relève aussi la taille de chaque ref installée : flatpak ne la connaît plus après une suppression, et c'est ce qui permet de retrouver la place libérée. Elle s'exécute à l'ouverture de la fenêtre, à l'affichage de l'onglet Historique, après une purge, et dans `run.py --check` si `history.daily` est activé.
 
+### `leftovers.py`
+
+`find()` liste les dossiers de `~/.var/app` dont le nom ne correspond à aucune ref installée, toutes installations confondues. Les liens symboliques sont ignorés : flatpak en laisse un quand une application est renommée. Les tailles sont la place occupée sur le disque. La date de désinstallation vient de l'historique, si elle est connue. `trash()` revérifie que l'application n'est pas installée, puis utilise la corbeille (Gio), sans jamais se rabattre sur une suppression.
+
 ## Couche interface
 
 Chaque onglet est une sous-classe de `Gtk.Box` :
 
 | Fichier | Classe | Rôle |
 |---|---|---|
-| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Fenêtre principale, Notebook à 7 onglets |
+| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Fenêtre principale, Notebook à 8 onglets |
 | `ui/dashboard.py` | `Dashboard(Gtk.Box)` | TreeView hiérarchique apps/runtimes |
 | `ui/update.py` | `UpdatePanel(Gtk.Box)` | Bouton MAJ + log temps réel |
 | `ui/purge.py` | `PurgePanel(Gtk.Box)` | Liste orphelins avec cases à cocher |
+| `ui/leftovers.py` | `LeftoversPanel(Gtk.Box)` | Données d'applications désinstallées, mises à la corbeille sur demande |
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak pin` et `flatpak mask` |
 | `ui/history.py` | `HistoryPanel(Gtk.Box)` | Opérations enregistrées, filtrées par nom et par type |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, lanceurs, mintupdate, purge |
 | `ui/help.py` | `HelpPanel(Gtk.Box)` | Texte d'aide statique, une section par onglet |
 | `ui/widgets.py` | `make_log_view()` | Vue de journal partagée avec boutons Copier/Vider |
-| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Filtre par nom partagé par cinq onglets ; une ligne masquée ne fait jamais partie de la sélection |
+| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Filtre par nom partagé par six onglets ; une ligne masquée ne fait jamais partie de la sélection |
 | `ui/dashboard.py` (méthode) | `_on_row_activated` | Double-clic → fenêtre de détails `flatpak info` |
 
 **Threading** : les opérations longues (`flatpak list`, `update`, `uninstall`) tournent dans un `threading.Thread` et remontent les résultats à GTK via `GLib.idle_add`. Ça évite de figer l'UI.
@@ -142,7 +147,7 @@ La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque mod
 
 Elle exécute aussi `python3 -m flattrim.i18n` pour vérifier que les dictionnaires de traduction EN et FR ont le même ensemble de clés.
 
-Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand), `test_history.py` (ce qui est gardé) et `test_ui.py` (onglets, nécessite un affichage) :
+Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand), `test_history.py` (ce qui est gardé), `test_leftovers.py` (données oubliées, dans un dossier personnel temporaire) et `test_ui.py` (onglets, nécessite un affichage) :
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

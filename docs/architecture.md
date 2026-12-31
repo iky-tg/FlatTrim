@@ -67,22 +67,27 @@ Generates `flattrim-update.service` and `flattrim-update.timer` in `~/.config/sy
 
 `flatpak history` reads the system log, which drops its oldest entries. `sync()` copies installs, updates and removals into `~/.local/state/flattrim/history.db` (SQLite). Dates are stored in UTC, so the same operation is never recorded twice. `sync()` also stores the size of each installed ref: flatpak no longer knows it after a removal, and this is how the freed space is found. It runs when the window opens, when the History tab is shown, after a purge, and in `run.py --check` if `history.daily` is enabled.
 
+### `leftovers.py`
+
+`find()` lists the folders of `~/.var/app` whose name matches no installed ref, in any installation. Symbolic links are skipped: flatpak leaves one when an app is renamed. Sizes are the space used on disk. The uninstall date comes from the history, when known. `trash()` checks again that the app is not installed, then uses the trash (Gio); there is no fallback to deletion.
+
 ## UI layer
 
 Each tab is a subclass of `Gtk.Box`:
 
 | File | Class | Role |
 |---|---|---|
-| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Main window, 7-tab Notebook |
+| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Main window, 8-tab Notebook |
 | `ui/dashboard.py` | `Dashboard(Gtk.Box)` | Hierarchical TreeView of apps/runtimes |
 | `ui/update.py` | `UpdatePanel(Gtk.Box)` | Update list with checkboxes + real-time log |
 | `ui/purge.py` | `PurgePanel(Gtk.Box)` | Orphan list with checkboxes |
+| `ui/leftovers.py` | `LeftoversPanel(Gtk.Box)` | Data of uninstalled apps, moved to the trash on request |
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak pin` and `flatpak mask` |
 | `ui/history.py` | `HistoryPanel(Gtk.Box)` | Recorded operations, filtered by name and type |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, launchers, mintupdate, purge |
 | `ui/help.py` | `HelpPanel(Gtk.Box)` | Static help text, one section per tab |
 | `ui/widgets.py` | `make_log_view()` | Shared log view with Copy/Clear buttons |
-| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Name filter shared by five tabs; a hidden row is never part of the selection |
+| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Name filter shared by six tabs; a hidden row is never part of the selection |
 | `ui/dashboard.py` (method) | `_on_row_activated` | Double-click → `flatpak info` details dialog |
 
 **Threading**: long operations (`flatpak list`, `update`, `uninstall`) run in a `threading.Thread` and push results back to GTK via `GLib.idle_add`. This avoids freezing the UI.
@@ -135,7 +140,7 @@ The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python m
 
 It also runs `python3 -m flattrim.i18n` to verify that the EN and FR translation dictionaries have the same set of keys.
 
-Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when), `test_history.py` (what is kept) and `test_ui.py` (panels, needs a display):
+Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when), `test_history.py` (what is kept), `test_leftovers.py` (forgotten data, in a temporary home) and `test_ui.py` (panels, needs a display):
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

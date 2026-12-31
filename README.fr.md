@@ -20,7 +20,7 @@ Certains systèmes suppriment déjà les runtimes inutilisés : Linux Mint 22 le
 
 - **Comprendre** : voir quelles applications utilisent chaque runtime, et ce qui a été supprimé récemment, quel que soit l'outil.
 - **Protéger** : épingler un runtime que le système supprimerait sans demander, comme un SDK.
-- **Récupérer de la place** : repérer les runtimes épinglés qui semblent inutilisés, comme un ancien pilote graphique. Le nettoyage automatique n'y touche jamais.
+- **Récupérer de la place** : repérer les runtimes épinglés qui semblent inutilisés, comme un ancien pilote graphique. Le nettoyage automatique n'y touche jamais. Retrouver aussi les données laissées par des applications désinstallées.
 - **Choisir** : décider quoi mettre à jour et quoi supprimer, ligne par ligne.
 
 ## Captures d'écran
@@ -50,8 +50,9 @@ Certains systèmes suppriment déjà les runtimes inutilisés : Linux Mint 22 le
 - **Tableau de bord** : liste hiérarchique des applications et des runtimes, avec leur taille et version. Une colonne « Utilisé par » indique les applications qui ont besoin de chaque runtime ou extension. Les runtimes orphelins sont surlignés en rouge. Double-clic sur une ligne pour voir les détails `flatpak info`.
 - **Mise à jour** : liste avec cases à cocher, « Mettre à jour la sélection », « Tout mettre à jour » et « Rafraîchir les métadonnées » (`flatpak update --appstream`). Journal en temps réel.
 - **Purge sécurisée** : liste des orphelins avec cases à cocher. Vous choisissez ce qui est supprimé. La liste est celle que Flatpak juge lui-même inutilisée, et seules les lignes cochées sont supprimées. L'onglet liste aussi les suppressions récentes, quel que soit l'outil.
+- **Données oubliées** : liste les dossiers que des applications désinstallées ont laissés dans `~/.var/app`, avec leur taille et la date de leur dernière modification. Rien n'est coché d'avance, et les dossiers cochés vont à la corbeille : vous pouvez les restaurer.
 - **Protection** : protège des runtimes avec `flatpak pin` (jamais purgés) et `flatpak mask` (jamais mis à jour). L'onglet indique quelles applications utilisent chaque runtime et signale les runtimes épinglés qui semblent inutilisés.
-- **Recherche** : filtre par nom dans ces quatre onglets et dans l'historique (Ctrl+F). Les lignes masquées par le filtre ne font pas partie de la sélection.
+- **Recherche** : filtre par nom dans ces cinq onglets et dans l'historique (Ctrl+F). Les lignes masquées par le filtre ne font pas partie de la sélection.
 - **Historique** : un onglet garde les installations, mises à jour et suppressions, quel que soit l'outil, même quand le journal du système les a oubliées, avec la place libérée quand elle est connue. L'enregistrement peut aussi se faire une fois par jour, fenêtre fermée (dans Configuration).
 - **Automatisation** : génère un timer systemd user pour mettre à jour Flatpak à la fréquence de votre choix (quotidien, hebdomadaire, mensuel).
 - **Notifications** : une fois par jour, même fenêtre fermée, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. Un clic ouvre le bon onglet. À activer dans Configuration.
@@ -99,10 +100,11 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
 1. **Tableau de bord** : cliquez sur « Rafraîchir » pour scanner vos Flatpaks.
 2. **Mise à jour** : cliquez sur « Vérifier les mises à jour », cochez celles que vous voulez, puis « Mettre à jour la sélection » (ou « Tout mettre à jour »).
 3. **Purge** : cochez les orphelins à supprimer, puis cliquez sur « Purger la sélection ». Vous pouvez d'abord vérifier le total affiché.
-4. **Protection** : voyez qui utilise chaque runtime, et protégez-le ou retirez sa protection.
-5. **Historique** : retrouvez ce qui a été installé, mis à jour ou supprimé, et quand.
-6. **Configuration** : activez le timer systemd pour des mises à jour automatiques, installez les lanceurs, ajustez les préférences de purge, changez la langue de l'interface (Auto / Français / English — redémarrage nécessaire).
-7. **Aide** : retrouvez ces explications dans l'application.
+4. **Données** : voyez ce que des applications désinstallées ont laissé, et mettez à la corbeille ce qui ne vous sert plus.
+5. **Protection** : voyez qui utilise chaque runtime, et protégez-le ou retirez sa protection.
+6. **Historique** : retrouvez ce qui a été installé, mis à jour ou supprimé, et quand.
+7. **Configuration** : activez le timer systemd pour des mises à jour automatiques, installez les lanceurs, ajustez les préférences de purge, changez la langue de l'interface (Auto / Français / English — redémarrage nécessaire).
+8. **Aide** : retrouvez ces explications dans l'application.
 
 ## Structure du projet
 
@@ -114,6 +116,7 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
     │   ├── mintupdate.py    # Redémarrage du gestionnaire de Mint
     │   ├── notify.py        # Vérification quotidienne et notifications
     │   ├── history.py       # Historique des opérations (SQLite)
+    │   ├── leftovers.py     # Données d'applications désinstallées
     │   ├── launcher.py      # Création des fichiers .desktop
     │   ├── timer.py         # Timer systemd
     │   └── ui/
@@ -121,6 +124,7 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
     │       ├── dashboard.py # Onglet Tableau de bord
     │       ├── update.py    # Onglet Mise à jour
     │       ├── purge.py     # Onglet Purge
+    │       ├── leftovers.py # Onglet Données
     │       ├── pins.py      # Onglet Protection
     │       ├── history.py   # Onglet Historique
     │       ├── config_panel.py # Onglet Configuration

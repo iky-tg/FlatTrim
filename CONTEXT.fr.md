@@ -36,6 +36,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 - `flattrim/timer.py` — Génération et activation du timer systemd user.
 - `flattrim/notify.py` — vérification quotidienne (`run.py --check`) et notifications.
 - `flattrim/history.py` — historique des opérations, recopié de `flatpak history` dans SQLite (`~/.local/state/flattrim/history.db`).
+- `flattrim/leftovers.py` — dossiers de `~/.var/app` laissés par des applications désinstallées.
 - `flattrim/ui/*.py` — Interface GTK3 (une classe par onglet).
 
 ## Décisions de conception clés
@@ -45,6 +46,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 3. **Protection (épinglage)** : `flatpak pin` empêche la purge, `flatpak mask` empêche les mises à jour. FlatTrim pose les deux. `mask` seul ne protège **pas** de `--unused`.
 4. **SDK protégés par défaut** : les runtimes dont l'ID finit par `.Sdk` ne sont jamais proposés à la purge (ce sont des outils de développement).
 5. **Annulations d'authentification** : interceptées par `_is_auth_cancelled()` dans `flatpak.py` et traitées comme des non-événements (lève `AuthCancelled`, géré silencieusement dans l'UI).
+6. **Données oubliées** : elles peuvent être irremplaçables. Rien n'est coché d'avance, les dossiers vont seulement à la corbeille (jamais effacés, même si elle n'est pas disponible), et rien n'est listé si `flatpak list` échoue.
 
 ## À vérifier (test en cours)
 

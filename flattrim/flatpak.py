@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import fnmatch
+import os
 import re
 import subprocess
 from dataclasses import dataclass, field
@@ -48,7 +49,12 @@ def _is_auth_cancelled(proc) -> bool:
     return any(m in out for m in markers)
 
 
-_ENV = {"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"}
+# Ces variables déplacent les installations : sans elles, des applications
+# installées ailleurs seraient invisibles, et leurs données sembleraient oubliées.
+_LOCATIONS = ("HOME", "XDG_DATA_HOME", "FLATPAK_USER_DIR", "FLATPAK_SYSTEM_DIR",
+              "FLATPAK_CONFIG_DIR")
+ENV = {"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin",
+       **{name: os.environ[name] for name in _LOCATIONS if name in os.environ}}
 
 
 def _run(*args: str, tz: str = "") -> str:
@@ -59,7 +65,7 @@ def _run(*args: str, tz: str = "") -> str:
         ["flatpak", *args],
         capture_output=True,
         text=True,
-        env={**_ENV, "TZ": tz} if tz else _ENV,
+        env={**ENV, "TZ": tz} if tz else ENV,
     )
     if proc.returncode != 0:
         if _is_auth_cancelled(proc):
@@ -169,7 +175,7 @@ def _query_unused(installation: str, arch: str) -> set[tuple[str, str]]:
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
-        env=_ENV,
+        env=ENV,
     )
     unused = _parse_unused(proc.stdout)
     if unused:
@@ -440,7 +446,7 @@ def list_updates() -> tuple[list[tuple[str, str, str]], str]:
     liste partielle, par exemple quand un seul dépôt est injoignable."""
     proc = subprocess.run(
         ["flatpak", "remote-ls", "--updates", "--columns=ref,version"],
-        capture_output=True, text=True, env=_ENV,
+        capture_output=True, text=True, env=ENV,
     )
     error = ""
     if proc.returncode != 0:
