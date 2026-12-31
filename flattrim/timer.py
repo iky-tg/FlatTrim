@@ -17,6 +17,13 @@ NOTIFY_TIMER_NAME = "flattrim-notify.timer"
 _TIMER_PATH = "/org/freedesktop/systemd1/unit/flattrim_2dupdate_2etimer"
 _NEVER = 2**64 - 1  # date que donne systemd quand il n'y en a pas
 
+# Attend une route par défaut (IPv4, ou IPv6 hors « lo »), puis le temps que le
+# DNS suive. Le systemd de l'utilisateur n'a pas de network-online.target, et
+# sans réseau flatpak rend 0 : l'échéance serait perdue.
+_WAIT_NETWORK = (
+    "until grep -qsE '^([^[:space:]]+[[:space:]]+0{8}[[:space:]]|0{32} 00 .*[^o]$)'"
+    " /proc/net/route /proc/net/ipv6_route; do sleep 10; done; sleep 5")
+
 
 def _systemd_user_dir() -> Path:
     """Retourne ~/.config/systemd/user."""
@@ -43,11 +50,10 @@ def _service_content(cfg: config.Config) -> str:
         extra = "KillMode=process\n"
     return f"""[Unit]
 Description=FlatTrim flatpak auto-update
-After=network-online.target
-Wants=network-online.target
 {condition}
 [Service]
 Type=oneshot
+ExecStartPre=/bin/sh -c {_quote(_WAIT_NETWORK)}
 ExecStart={command}
 {extra}"""
 
@@ -130,6 +136,16 @@ def install(cfg: config.Config) -> None:
     _install(SERVICE_NAME, _service_content(cfg), TIMER_NAME, _timer_content(cfg))
 
 
+def refresh(cfg: config.Config) -> None:
+    """Met à niveau le service écrit par une version précédente de FlatTrim."""
+    path = _systemd_user_dir() / SERVICE_NAME
+    text = _service_content(cfg)
+    if (cfg.auto_update.enabled and path.exists()
+            and path.read_text(encoding="utf-8") != text):
+        path.write_text(text, encoding="utf-8")
+        _systemctl("daemon-reload")
+
+
 def remove() -> None:
     """Désactive la mise à jour automatique et supprime ses fichiers."""
     _remove(SERVICE_NAME, TIMER_NAME)
@@ -149,6 +165,12 @@ def remove_notify() -> None:
 def is_active() -> bool:
     """Vrai si le timer de mise à jour est actif."""
     return _systemctl("is-active", TIMER_NAME, check=False).stdout.strip() == "active"
+
+
+def is_waiting_for_network() -> bool:
+    """Vrai si une mise à jour est lancée mais attend encore le réseau."""
+    return _systemctl("show", SERVICE_NAME, "--property=SubState", "--value",
+                      check=False).stdout.strip() == "start-pre"
 
 
 def next_run() -> datetime | None:
