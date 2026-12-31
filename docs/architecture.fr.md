@@ -106,6 +106,8 @@ Dashboard.refresh_async()
   -> GLib.idle_add(_render, usage)
     -> store.clear()
     -> remplit le TreeStore
+  -> flatpak.list_usage() : plus lent, un `flatpak info` par application et par runtime utilisé
+  -> GLib.idle_add(_show_usage, ...) : remplit la colonne « Utilisé par »
 ```
 
 **Purge** :

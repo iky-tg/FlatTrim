@@ -270,7 +270,8 @@ class PanelTests(unittest.TestCase):
         config.save(cfg)
         for panel in (purge.PurgePanel(), dashboard.Dashboard()):
             worker = getattr(panel, "_worker_refresh", None) or panel._worker
-            with mock.patch.object(flatpak, "find_orphans", return_value=flatpak.Usage()) as find:
+            with mock.patch.object(flatpak, "find_orphans", return_value=flatpak.Usage()) as find, \
+                    mock.patch.object(flatpak, "list_usage", return_value={}):
                 worker()
                 run_pending()
             find.assert_called_once_with(False)
@@ -289,6 +290,34 @@ class PanelTests(unittest.TestCase):
         panel._render(flatpak.Usage(runtimes=[used, orphan], orphans=[orphan]))
         rows = [(row[4], row[5]) for row in panel.store[0].iterchildren()]
         self.assertEqual(rows, [(None, False), (dashboard._ORPHAN_COLOR, True)])
+
+    def test_dashboard_shows_the_apps_using_each_runtime(self):
+        rts = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
+               for n in ("a.Used", "a.Idle", "a.Sdk", "a.New")]
+        app = flatpak.Ref("a.App/x86_64/1", "a.App", "x86_64", "1", 1, "app")
+        panel = dashboard.Dashboard()
+
+        def column():
+            return [row[7] for row in panel.store[0].iterchildren()]
+
+        panel._show_usage(rts, {})  # rien d'affiché : sans effet
+        panel._render(flatpak.Usage(runtimes=rts, apps=[app]))
+        searching = i18n.tr("dash_used_by_searching")
+        self.assertEqual(column(), [searching] * 4)
+        # a.New vient d'un rafraîchissement plus récent : encore en recherche
+        panel._show_usage(rts[:3], {rts[0].ref: ["A", "B", "C", "D & <E>"],
+                                    rts[1].ref: [], rts[2].ref: []})
+        self.assertEqual(column(), ["A, B, C and 1 more", i18n.tr("dash_used_by_none"),
+                                    i18n.tr("dash_used_by_dev_tool"), searching])
+        self.assertEqual(panel.store[0].iterchildren().__next__()[8],
+                         "A\nB\nC\nD &amp; &lt;E&gt;")
+        self.assertIsNone(panel.store[1].iterchildren().__next__()[7])
+        with mock.patch.object(flatpak, "find_orphans",
+                               return_value=flatpak.Usage(runtimes=rts)), \
+                mock.patch.object(flatpak, "list_usage", side_effect=RuntimeError("<boom>")):
+            panel._worker()
+            run_pending()
+        self.assertEqual(column(), [i18n.tr("dash_used_by_unknown")] * 4)
 
     def test_help_mentions_the_mint_purge_only_when_active(self):
         for schedule in ("", "login"):

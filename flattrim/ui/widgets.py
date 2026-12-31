@@ -26,6 +26,14 @@ class SearchEntry(Gtk.SearchEntry):
         return all(word in name for word in self.get_text().casefold().split())
 
 
+def summarize_apps(apps: list[str]) -> str:
+    """Les trois premiers noms, puis le nombre des autres."""
+    text = ", ".join(apps[:3])
+    if len(apps) > 3:
+        text = tr("pins_used_by_more", apps=text, count=len(apps) - 3)
+    return text
+
+
 def make_no_match_label() -> Gtk.Label:
     """Message affiché quand le filtre masque toutes les lignes."""
     label = Gtk.Label(label=tr("search_no_match"))

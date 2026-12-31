@@ -9,7 +9,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
-from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view
+from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view, summarize_apps
 from flattrim.i18n import tr
 
 
@@ -116,11 +116,9 @@ class PinsPanel(Gtk.Box):
                 continue
             apps = usage[rt.ref]
             if apps:
-                text = ", ".join(apps[:3])
                 if len(apps) > 3:
-                    text = tr("pins_used_by_more", apps=text, count=len(apps) - 3)
                     lbl.set_tooltip_text("\n".join(apps))
-                lbl.set_text(tr("pins_used_by", apps=text))
+                lbl.set_text(tr("pins_used_by", apps=summarize_apps(apps)))
             elif flatpak.is_dev_tool(rt):
                 lbl.set_text(tr("pins_dev_tool"))
             elif flatpak.is_unused_pin(rt, state, apps):
