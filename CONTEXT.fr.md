@@ -7,11 +7,11 @@
 
 ## En une phrase
 
-**FlatTrim** est une application desktop GTK3 (Python + PyGObject) pour Linux qui centralise la gestion des paquets Flatpak : tableau de bord, mise à jour, purge sécurisée, protection des runtimes, aide intégrée. Son objectif : **comprendre et protéger ses Flatpak**. Linux Mint supprime déjà les orphelins ; FlatTrim apporte le reste, surtout le repérage des runtimes épinglés mais inutilisés.
+**FlatTrim** est une application desktop GTK3 (Python + PyGObject) pour Linux qui centralise la gestion des paquets Flatpak : tableau de bord, mise à jour (à la main ou automatique), purge sécurisée, données oubliées, protection des runtimes, historique, notifications, aide intégrée. Son objectif : **comprendre et protéger ses Flatpak**. Linux Mint supprime déjà les orphelins (à l'ouverture de session ou chaque jour, selon la version de mintupdate) ; FlatTrim apporte le reste, surtout le repérage des runtimes épinglés mais inutilisés.
 
 ## État du projet
 
-**MVP terminé et fonctionnel.** Toutes les fonctionnalités de la spec initiale sont implémentées, testées en local, et la CI GitHub Actions passe au vert.
+**Publié et utilisable.** La version 1.0.0 couvre la spec initiale. Ajoutés depuis sur `main` : notifications, recherche par nom, historique, colonne « Utilisé par », données oubliées, notes et niveaux de protection, résultat et date des mises à jour automatiques. La CI GitHub Actions lance les tests et construit le `.deb` à chaque pull request.
 
 ## Stack technique
 
@@ -49,6 +49,7 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 4. **SDK protégés par défaut** : les runtimes dont l'ID finit par `.Sdk` ne sont jamais proposés à la purge (ce sont des outils de développement).
 5. **Annulations d'authentification** : interceptées par `_is_auth_cancelled()` dans `flatpak.py` et traitées comme des non-événements (lève `AuthCancelled`, géré silencieusement dans l'UI).
 6. **Données oubliées** : elles peuvent être irremplaçables. Rien n'est coché d'avance, les dossiers vont seulement à la corbeille (jamais effacés, même si elle n'est pas disponible), et rien n'est listé si `flatpak list` échoue.
+7. **Cohabitation avec mintupdate** : les deux lancent le même `flatpak update`, et `pin` et `mask` valent pour les deux. La case de Configuration écrit deux réglages de Mint (affichage et installation automatique). Le README conseille un seul automatisme à la fois.
 
 ## À vérifier (test en cours)
 
@@ -61,7 +62,6 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 
 ## Idées pour la suite (non planifiées)
 
-- **Double-clic sur une ligne** du tableau de bord : afficher une fenêtre de détails pour un runtime (taille, dépendances, apps qui l'utilisent).
 - **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
 - **Tests unitaires** pour `_is_auth_cancelled`.
 
@@ -78,7 +78,11 @@ Quand tu ajoutes une nouvelle chaîne d'interface, suis ces 3 étapes :
 Si une clé manque dans une langue, `tr()` renvoie la clé elle-même (bug visible).
 Si une chaîne est en dur, elle s'affichera dans la langue dans laquelle elle a été écrite, quelle que soit la langue de l'utilisateur.
 
-**Vérification avant commit** : `python3 -m flattrim.i18n` (le module a un `__main__` qui liste les clés manquantes — à ajouter plus tard).
+**Vérification avant commit** : `python3 -m flattrim.i18n` (liste les clés manquantes ; la CI le lance aussi).
+
+## Tenir la documentation à jour
+
+Une pull request qui change ce que voit l'utilisateur met aussi à jour, en français et en anglais : le README, ce fichier, `docs/architecture` et l'onglet Aide (`help_*` dans `i18n.py`). Les captures de `docs/screenshots/` utilisent des données d'exemple, jamais celles d'un vrai ordinateur ; les refaire avant chaque version.
 
 ## Publier une version
 
