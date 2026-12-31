@@ -306,6 +306,27 @@ class PanelTests(unittest.TestCase):
         self.assertFalse(panel.check_notify_result.get_active())
         self.assertFalse(config.load().notifications.update_result)
 
+    def test_next_update_is_shown_and_follows_the_settings(self):
+        dates = {"weekly": datetime(2027, 1, 4, 3), "monthly": datetime(2027, 1, 1, 3)}
+        shown = {}
+        with mock.patch.multiple(
+                config_panel.timer, is_active=lambda: True,
+                install=lambda cfg: shown.update(when=dates[cfg.auto_update.schedule]),
+                next_run=lambda: shown["when"]):
+            panel = config_panel.ConfigPanel()
+            self.assertEqual(panel.status_timer.get_text(), "No update scheduled")
+            panel.check_auto.set_active(True)
+            self.assertEqual(panel.status_timer.get_text(),
+                             "Next update: Monday, January 4 at 3:00")
+            i18n.set_language("fr")
+            panel.combo_freq.set_active_id("monthly")  # la date suit le réglage
+            self.assertEqual(panel.status_timer.get_text(),
+                             "Prochaine mise à jour : vendredi 1er janvier à 3 h")
+            shown["when"] = None  # systemd n'a plus de date pendant l'exécution
+            panel._update_timer_status()
+            self.assertEqual(panel.status_timer.get_text(), "Mise à jour en cours…")
+            GLib.source_remove(panel._status_refresh)
+
     def test_unchecked_orphans_stay_unchecked(self):
         refs = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
                 for n in ("a.b.Keep", "a.b.Purge")]

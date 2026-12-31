@@ -5,6 +5,7 @@ import pathlib
 
 import subprocess
 import threading
+from datetime import datetime
 
 import gi
 
@@ -13,6 +14,15 @@ from gi.repository import GdkPixbuf, GLib, Gtk  # noqa: E402
 
 from flattrim import config, distro, launcher, mintupdate, notify, timer  # noqa: E402
 from flattrim.i18n import tr
+
+
+def _next_run_text(when: datetime) -> str:
+    """Date en toutes lettres, dans la langue de l'interface et non du système."""
+    return tr("cfg_timer_next",
+              weekday=tr("cfg_weekdays").split()[when.weekday()],
+              day=tr("cfg_first_day") if when.day == 1 else when.day,
+              month=tr("cfg_months").split()[when.month - 1],
+              hour=when.hour)
 
 
 class ConfigPanel(Gtk.Box):
@@ -69,6 +79,14 @@ class ConfigPanel(Gtk.Box):
         self.status_timer = Gtk.Label(label="")
         self.status_timer.set_xalign(0)
         box_timer.pack_start(self.status_timer, False, False, 0)
+        self._status_refresh = 0  # relecture prévue pendant une mise à jour
+
+        hint_timer = Gtk.Label()
+        hint_timer.set_markup(
+            f"<small>{GLib.markup_escape_text(tr('cfg_autoupdate_hint'))}</small>")
+        hint_timer.set_xalign(0)
+        hint_timer.set_line_wrap(True)
+        box_timer.pack_start(hint_timer, False, False, 0)
 
         frame_timer.add(box_timer)
         content.pack_start(frame_timer, False, False, 0)
@@ -320,6 +338,8 @@ class ConfigPanel(Gtk.Box):
         # --- État initial du timer
         self._building = False
         self._update_timer_status()
+        # La date a pu passer depuis : la relire quand l'onglet s'affiche
+        self.connect("map", lambda _panel: self._update_timer_status())
 
     # ------------------------------------------------------------------ helpers
 
@@ -330,13 +350,25 @@ class ConfigPanel(Gtk.Box):
     def _update_timer_status(self) -> None:
         if self.cfg.auto_update.enabled:
             try:
-                active = timer.is_active()
-                state = "actif" if active else "inactif"
-                self.status_timer.set_text(tr("cfg_timer_active" if active else "cfg_timer_inactive"))
+                if not timer.is_active():
+                    self.status_timer.set_text(tr("cfg_timer_inactive"))
+                elif when := timer.next_run():
+                    self.status_timer.set_text(_next_run_text(when))
+                else:
+                    self.status_timer.set_text(tr("cfg_timer_running"))
+                    if not self._status_refresh:
+                        self._status_refresh = GLib.timeout_add_seconds(
+                            5, self._refresh_timer_status)
             except Exception as e:  # noqa: BLE001
                 self.status_timer.set_text(tr("cfg_timer_error", error=str(e)))
         else:
             self.status_timer.set_text(tr("cfg_timer_disabled"))
+
+    def _refresh_timer_status(self) -> bool:
+        self._status_refresh = 0
+        if self.get_mapped():  # sinon, relu au prochain affichage
+            self._update_timer_status()
+        return False
 
     def _on_language_changed(self, combo: Gtk.ComboBoxText) -> None:
         if self._building:
@@ -399,24 +431,26 @@ class ConfigPanel(Gtk.Box):
             return
         new = combo.get_active_id() or "weekly"
         self.cfg.auto_update.schedule = new
-        self._save()
+        config.save(self.cfg)
         if self.cfg.auto_update.enabled:
             try:
                 timer.install(self.cfg)
                 self._flash(tr("cfg_flash_schedule_updated"))
             except Exception as e:  # noqa: BLE001
                 self._flash(tr("cfg_flash_error", error=str(e)), is_error=True)
+            self._update_timer_status()
 
     def _on_hour_changed(self, spin: Gtk.SpinButton) -> None:
         if self._building:
             return
         self.cfg.auto_update.hour = int(spin.get_value())
-        self._save()
+        config.save(self.cfg)
         if self.cfg.auto_update.enabled:
             try:
                 timer.install(self.cfg)
             except Exception as e:  # noqa: BLE001
                 self._flash(tr("cfg_flash_error", error=str(e)), is_error=True)
+            self._update_timer_status()
 
     def _update_notify_button(self) -> None:
         wanted = self.cfg.notifications

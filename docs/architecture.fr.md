@@ -59,7 +59,7 @@ Génère des fichiers `.desktop` dans `~/.local/share/applications/` (menu) et `
 
 ### `timer.py`
 
-Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/systemd/user/`. Active via `systemctl --user enable --now`. Le service appelle `flatpak update` directement, ou `run.py --update` si `notifications.update_result` est activé.
+Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/systemd/user/`. Active via `systemctl --user enable --now`. Le service appelle `flatpak update` directement, ou `run.py --update` si `notifications.update_result` est activé. `next_run()` demande à systemd la date de la prochaine mise à jour, affichée dans l'onglet Configuration.
 
 `flattrim-notify.service` et `flattrim-notify.timer` lancent `run.py --check` une fois par jour. `KillMode=process` laisse la fenêtre ouverte par un clic survivre au service.
 
