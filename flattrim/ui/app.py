@@ -74,9 +74,11 @@ class FlatTrimApp(Gtk.Application):
         self.set_accels_for_action("app.search", ["<Primary>f"])
 
     def show_tab(self, name: str) -> None:
-        """Ouvre la fenêtre au premier plan sur l'onglet "update" ou "pins"."""
+        """Ouvre la fenêtre au premier plan sur l'onglet "update", "pins" ou
+        "history"."""
         self.activate()
-        page = {"update": self.update_panel, "pins": self.pins}.get(name)
+        page = {"update": self.update_panel, "pins": self.pins,
+                "history": self.history}.get(name)
         if page is not None:
             self._notebook.set_current_page(self._notebook.page_num(page))
 

@@ -34,7 +34,8 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 - `flattrim/mintupdate.py` — Redémarre mintupdate, sauf s'il travaille.
 - `flattrim/launcher.py` — Création des fichiers `.desktop` (menu + bureau).
 - `flattrim/timer.py` — Génération et activation du timer systemd user.
-- `flattrim/notify.py` — vérification quotidienne (`run.py --check`) et notifications.
+- `flattrim/notify.py` — vérification quotidienne (`run.py --check`) et notifications, mise à jour automatique avec son résultat (`run.py --update`).
+- `flattrim/updater.py` — lance `flatpak update` et donne ce qui a changé et l'erreur.
 - `flattrim/history.py` — historique des opérations, recopié de `flatpak history` dans SQLite (`~/.local/state/flattrim/history.db`).
 - `flattrim/leftovers.py` — dossiers de `~/.var/app` laissés par des applications désinstallées.
 - `flattrim/notes.py` — notes sur les runtimes épinglés (`~/.config/flattrim/notes.yaml`).
@@ -61,7 +62,6 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 ## Idées pour la suite (non planifiées)
 
 - **Double-clic sur une ligne** du tableau de bord : afficher une fenêtre de détails pour un runtime (taille, dépendances, apps qui l'utilisent).
-- **Notifications desktop** (libnotify) quand une mise à jour automatique (timer systemd) se termine.
 - **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
 - **Tests unitaires** pour `_is_auth_cancelled`.
 
@@ -91,7 +91,6 @@ Pour le construire soi-même : `packaging/build-deb.sh` (résultat dans `dist/`)
 ## Ce qui n'est pas encore fait (backlog)
 
 - Packaging AppImage
-- Notifications desktop (libnotify) à la fin des mises à jour
 - Support Ubuntu/GNOME Software pour la désactivation des MAJ Flatpak
 - Support Fedora / Arch / openSUSE pour la désactivation des MAJ Flatpak
 

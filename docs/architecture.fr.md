@@ -58,13 +58,19 @@ Génère des fichiers `.desktop` dans `~/.local/share/applications/` (menu) et `
 
 ### `timer.py`
 
-Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/systemd/user/`. Active via `systemctl --user enable --now`.
+Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/systemd/user/`. Active via `systemctl --user enable --now`. Le service appelle `flatpak update` directement, ou `run.py --update` si `notifications.update_result` est activé.
 
 `flattrim-notify.service` et `flattrim-notify.timer` lancent `run.py --check` une fois par jour. `KillMode=process` laisse la fenêtre ouverte par un clic survivre au service.
 
 ### `notify.py`
 
 `check()` cherche les runtimes épinglés inutilisés et les mises à jour disponibles, et ne retourne que ce qui n'a pas encore été signalé (état dans `~/.local/state/flattrim/notified.json`). `Notifier` parle à `org.freedesktop.Notifications` par Gio, sans GTK ni libnotify. Un clic n'atteint qu'un processus vivant : `run_check()` attend donc jusqu'à 6 heures, puis lance `run.py --tab <onglet>`. Si FlatTrim est déjà ouvert, ce second lancement lui demande, par l'action `show-tab`, de passer au premier plan.
+
+`run_update()` est la mise à jour automatique : elle réessaie jusqu'à 3 fois, toutes les 10 minutes, puis signale ce qui a changé ou l'erreur. Elle ne dit rien s'il n'y avait rien à mettre à jour.
+
+### `updater.py`
+
+`run()` lance une mise à jour pour l'onglet Mise à jour et `run.py --update`. Ce qui a changé est trouvé en comparant les commits installés avant et après, sans lire la sortie de flatpak. Quand un dépôt est injoignable, `flatpak update` n'affiche qu'un avertissement et retourne 0 : `flatpak.list_updates()` dit alors si c'est une vraie panne.
 
 ### `history.py`
 
@@ -151,7 +157,7 @@ La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque mod
 
 Elle exécute aussi `python3 -m flattrim.i18n` pour vérifier que les dictionnaires de traduction EN et FR ont le même ensemble de clés.
 
-Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand), `test_history.py` (ce qui est gardé), `test_leftovers.py` (données oubliées, dans un dossier personnel temporaire), `test_notes.py` (fichier des notes) et `test_ui.py` (onglets, nécessite un affichage) :
+Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand), `test_updater.py` (résultat d'une mise à jour), `test_history.py` (ce qui est gardé), `test_leftovers.py` (données oubliées, dans un dossier personnel temporaire), `test_notes.py` (fichier des notes) et `test_ui.py` (onglets, nécessite un affichage) :
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 
