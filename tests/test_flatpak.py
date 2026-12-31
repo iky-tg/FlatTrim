@@ -173,26 +173,26 @@ class UsageTests(unittest.TestCase):
         self.assertFalse(flatpak.is_dev_tool(ref("org.gnome.Platform")))
 
 
-class RemovalTests(unittest.TestCase):
+class HistoryTests(unittest.TestCase):
     HISTORY = (
-        "Dec 30 08:00:00\tuninstall\tapp/a.b.App/x86_64/stable\n"
-        "Jan  2 21:35:45\tremove remote\t\n"
-        "Jan  2 21:35:50\tdeploy update\truntime/a.b.GL/x86_64/1.4\n"
-        "Jan  3 06:24:19\tuninstall\truntime/a.b.Platform/x86_64/25.08\n")
+        "Dec 30 08:00:00\tuninstall\tapp/a.b.App/x86_64/stable\tuser\n"
+        "Jan  2 21:35:45\tremove remote\t\tsystem\n"
+        "Jan  3 06:24:19\tdeploy update\truntime/a.b.GL/x86_64/1.4\tsystem\n")
 
-    def test_only_removals_newest_first_across_new_year(self):
+    def test_year_is_deduced_across_new_year(self):
         fake = FakeFlatpak(history=(0, self.HISTORY, ""))
         with fake.patch():
-            removals, oldest = flatpak.list_removals(now=datetime(2027, 1, 3, 12))
-        self.assertEqual(removals, [
-            (datetime(2027, 1, 3, 6, 24, 19), "a.b.Platform/x86_64/25.08"),
-            (datetime(2026, 12, 30, 8), "a.b.App/x86_64/stable")])
-        self.assertEqual(oldest, datetime(2026, 12, 30, 8))
-        self.assertIn("--since=2026-12-04", fake.calls[0])
+            operations = flatpak.list_history(now=datetime(2027, 1, 3, 12))
+        self.assertEqual(operations, [
+            (datetime(2026, 12, 30, 8), "uninstall", "app/a.b.App/x86_64/stable", "user"),
+            (datetime(2027, 1, 2, 21, 35, 45), "remove remote", "", "system"),
+            (datetime(2027, 1, 3, 6, 24, 19), "deploy update",
+             "runtime/a.b.GL/x86_64/1.4", "system")])
+        self.assertIn("--since=2026-01-08", fake.calls[0])
 
     def test_empty_history(self):
         with FakeFlatpak().patch():
-            self.assertEqual(flatpak.list_removals(), ([], None))
+            self.assertEqual(flatpak.list_history(), [])
 
     def test_unknown_date_is_ignored(self):
         self.assertIsNone(flatpak._parse_history_time("27 déc. 06:24", datetime(2027, 1, 3)))

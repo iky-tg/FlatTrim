@@ -5,7 +5,7 @@ import fnmatch
 import re
 import subprocess
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from flattrim.i18n import tr
 
@@ -51,14 +51,15 @@ def _is_auth_cancelled(proc) -> bool:
 _ENV = {"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"}
 
 
-def _run(*args: str) -> str:
+def _run(*args: str, tz: str = "") -> str:
     """Exécute flatpak avec locale C.UTF-8 et retourne stdout.
+    `tz` : fuseau horaire des dates affichées, celui du système par défaut.
     Lève AuthCancelled si l'utilisateur annule l'authentification."""
     proc = subprocess.run(
         ["flatpak", *args],
         capture_output=True,
         text=True,
-        env=_ENV,
+        env={**_ENV, "TZ": tz} if tz else _ENV,
     )
     if proc.returncode != 0:
         if _is_auth_cancelled(proc):
@@ -491,25 +492,20 @@ def _parse_history_time(text: str, now: datetime) -> datetime | None:
     return None
 
 
-def list_removals(
-    days: int = 30, now: datetime | None = None
-) -> tuple[list[tuple[datetime, str]], datetime | None]:
-    """Apps et runtimes supprimés récemment, par n'importe quel outil :
-    ([(date, ID/arch/branche)] du plus récent au plus ancien, date de la plus
-    ancienne opération connue). Cette date dit jusqu'où remonte l'historique :
-    il vient du journal système, souvent plus court que `days`."""
-    now = now or datetime.now()
-    since = (now - timedelta(days=days)).strftime("%Y-%m-%d")
-    out = _run("history", f"--since={since}", "--columns=time,change,ref")
-    removals = []
-    oldest = None
+def list_history(now: datetime | None = None) -> list[tuple[datetime, str, str, str]]:
+    """Opérations encore présentes dans le journal système, par n'importe quel
+    outil : [(date UTC, opération, ref complète, installation)].
+
+    En UTC, pour qu'une même opération garde sa date si le fuseau change.
+    Limité à 360 jours : flatpak n'affiche pas l'année."""
+    now = now or datetime.now(timezone.utc).replace(tzinfo=None)
+    since = (now - timedelta(days=360)).strftime("%Y-%m-%d")
+    out = _run("history", f"--since={since}",
+               "--columns=time,change,ref,installation", tz="UTC")
+    operations = []
     for line in out.splitlines():
-        cells = [c.strip() for c in line.split("\t")]
+        cells = [c.strip() for c in line.split("\t")] + ["", "", ""]
         when = _parse_history_time(cells[0], now)
-        if when is None:
-            continue
-        oldest = min(oldest or when, when)
-        if len(cells) > 2 and cells[1] == "uninstall" and cells[2]:
-            removals.append(
-                (when, cells[2].removeprefix("runtime/").removeprefix("app/")))
-    return sorted(removals, key=lambda r: r[0], reverse=True), oldest
+        if when is not None:
+            operations.append((when, cells[1], cells[2], cells[3] or "system"))
+    return operations

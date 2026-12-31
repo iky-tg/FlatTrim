@@ -83,13 +83,15 @@ class ConfigPanel(Gtk.Box):
 
         self.check_notify_pins = Gtk.CheckButton(label=tr("cfg_check_notify_pins"))
         self.check_notify_pins.set_active(self.cfg.notifications.unused_pins)
-        self.check_notify_pins.connect("toggled", self._on_notify_toggled, "unused_pins")
+        self.check_notify_pins.connect(
+            "toggled", self._on_daily_toggled, self.cfg.notifications, "unused_pins")
         box_notify.pack_start(self.check_notify_pins, False, False, 0)
 
         row_notify = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.check_notify_updates = Gtk.CheckButton(label=tr("cfg_check_notify_updates"))
         self.check_notify_updates.set_active(self.cfg.notifications.updates)
-        self.check_notify_updates.connect("toggled", self._on_notify_toggled, "updates")
+        self.check_notify_updates.connect(
+            "toggled", self._on_daily_toggled, self.cfg.notifications, "updates")
         row_notify.pack_start(self.check_notify_updates, True, True, 0)
         self.btn_notify_now = Gtk.Button(label=tr("cfg_notify_now"))
         self.btn_notify_now.set_tooltip_text(tr("cfg_notify_now_tooltip"))
@@ -108,6 +110,30 @@ class ConfigPanel(Gtk.Box):
 
         frame_notify.add(box_notify)
         content.pack_start(frame_notify, False, False, 0)
+
+        # --- Section Historique
+        frame_history = Gtk.Frame(label=tr("cfg_history_title"))
+        box_history = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box_history.set_margin_top(8)
+        box_history.set_margin_bottom(8)
+        box_history.set_margin_start(8)
+        box_history.set_margin_end(8)
+
+        self.check_history = Gtk.CheckButton(label=tr("cfg_check_history"))
+        self.check_history.set_active(self.cfg.history.daily)
+        self.check_history.connect(
+            "toggled", self._on_daily_toggled, self.cfg.history, "daily")
+        box_history.pack_start(self.check_history, False, False, 0)
+
+        hint_history = Gtk.Label()
+        hint_history.set_markup(
+            f"<small>{GLib.markup_escape_text(tr('cfg_history_hint'))}</small>")
+        hint_history.set_xalign(0)
+        hint_history.set_line_wrap(True)
+        box_history.pack_start(hint_history, False, False, 0)
+
+        frame_history.add(box_history)
+        content.pack_start(frame_history, False, False, 0)
 
         # --- Section Purge
         frame_purge = Gtk.Frame(label=tr("cfg_purge_title"))
@@ -390,18 +416,18 @@ class ConfigPanel(Gtk.Box):
         wanted = self.cfg.notifications
         self.btn_notify_now.set_sensitive(wanted.unused_pins or wanted.updates)
 
-    def _on_notify_toggled(self, btn: Gtk.CheckButton, name: str) -> None:
+    def _on_daily_toggled(self, btn: Gtk.CheckButton, section, name: str) -> None:
+        """Réglage `section.name`, qui dépend de la vérification quotidienne."""
         if self._building:
             return
-        wanted = self.cfg.notifications
-        setattr(wanted, name, btn.get_active())
+        setattr(section, name, btn.get_active())
         try:
-            if wanted.unused_pins or wanted.updates:
+            if config.needs_daily_check(self.cfg):
                 timer.install_notify()
             else:
                 timer.remove_notify()
         except Exception as e:  # noqa: BLE001
-            setattr(wanted, name, not btn.get_active())
+            setattr(section, name, not btn.get_active())
             self._set_active_silently(btn, not btn.get_active())
             error = getattr(e, "stderr", None) or e
             self._flash(tr("cfg_flash_timer_error", error=str(error)), is_error=True)

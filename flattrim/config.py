@@ -27,11 +27,23 @@ class Notifications:
 
 
 @dataclass
+class History:
+    daily: bool = False  # enregistrer aussi quand FlatTrim est fermé
+
+
+@dataclass
 class Config:
     auto_update: AutoUpdate = field(default_factory=AutoUpdate)
     purge: Purge = field(default_factory=Purge)
     notifications: Notifications = field(default_factory=Notifications)
+    history: History = field(default_factory=History)
     language: str = "auto"   # "auto" | "fr" | "en"
+
+
+def needs_daily_check(cfg: Config) -> bool:
+    """Vrai si un réglage demande la vérification quotidienne."""
+    return (cfg.notifications.unused_pins or cfg.notifications.updates
+            or cfg.history.daily)
 
 
 def config_dir() -> Path:
@@ -57,7 +69,7 @@ def _choice(value, allowed: tuple, default):
 def _from_dict(d: dict) -> Config:
     """Lit la config. Une valeur absente ou invalide prend son défaut."""
     au, pg, ref = _section(d, "auto_update"), _section(d, "purge"), Config()
-    nt = _section(d, "notifications")
+    nt, hs = _section(d, "notifications"), _section(d, "history")
     booleans = (True, False)
     return Config(
         auto_update=AutoUpdate(
@@ -74,6 +86,8 @@ def _from_dict(d: dict) -> Config:
             updates=_choice(nt.get("updates"), booleans,
                             ref.notifications.updates),
         ),
+        history=History(daily=_choice(
+            hs.get("daily"), booleans, ref.history.daily)),
         language=_choice(d.get("language"), ("auto", "fr", "en"), ref.language),
     )
 

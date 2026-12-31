@@ -10,8 +10,9 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import config, flatpak, i18n  # noqa: E402
+from flattrim import config, flatpak, history, i18n  # noqa: E402
 from flattrim.ui import config_panel, dashboard, help, pins, purge, update  # noqa: E402
+from flattrim.ui import history as history_ui  # noqa: E402
 
 
 def run_pending():
@@ -25,7 +26,8 @@ class PanelTests(unittest.TestCase):
         i18n.set_language("en")
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp.name})
+        env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp.name,
+                                           "XDG_STATE_HOME": tmp.name})
         env.start()
         self.addCleanup(env.stop)
 
@@ -59,6 +61,49 @@ class PanelTests(unittest.TestCase):
         self.assertFalse(panel.check_notify_pins.get_active())
         self.assertFalse(config.load().notifications.unused_pins)
         self.assertIn("no systemd", panel.info_label.get_text())
+
+    def test_history_setting_keeps_the_daily_timer(self):
+        panel = config_panel.ConfigPanel()
+        with mock.patch.multiple(config_panel.timer, install_notify=mock.DEFAULT,
+                                 remove_notify=mock.DEFAULT) as calls:
+            panel.check_history.set_active(True)
+            calls["install_notify"].assert_called_once_with()
+            self.assertTrue(config.load().history.daily)
+            self.assertFalse(panel.btn_notify_now.get_sensitive())
+            panel.check_notify_pins.set_active(True)
+            panel.check_notify_pins.set_active(False)
+            calls["remove_notify"].assert_not_called()
+            panel.check_history.set_active(False)
+            calls["remove_notify"].assert_called_once_with()
+        self.assertFalse(config.load().history.daily)
+
+    def test_history_is_filtered_by_name_and_kind(self):
+        def event(day, kind, name, size=None):
+            return history.Event(datetime(2026, 12, day, 6, 24), kind,
+                                 f"{name}/x86_64/1", "system", size)
+        events = [event(28, "remove", "a.Mesa", 2000), event(27, "update", "a.Mesa"),
+                  event(20, "remove", "a.Gimp")]
+        panel = history_ui.HistoryPanel()
+        panel._render([])
+        self.assertTrue(panel.empty_label.get_visible())
+        self.assertEqual(panel.empty_label.get_text(), i18n.tr("hist_empty"))
+        panel._render(events)
+        self.assertFalse(panel.empty_label.get_visible())
+        self.assertEqual(list(panel.store[0]),
+                         ["2026-12-28 06:24", "Removal", "a.Mesa/x86_64/1", "2.0 kB"])
+        self.assertIn("starts on 2026-12-20", panel.summary_label.get_text())
+        panel.combo_kind.set_active_id("remove")
+        self.assertEqual([row[2] for row in panel.store],
+                         ["a.Mesa/x86_64/1", "a.Gimp/x86_64/1"])
+        panel.search.set_text("mesa")
+        self.assertEqual(len(panel.store), 1)
+        self.assertIn("2.0 kB", panel.summary_label.get_text())
+        panel.combo_kind.set_active_id("install")
+        self.assertEqual(panel.empty_label.get_text(), i18n.tr("hist_no_match"))
+        panel._render(events, "no journal")  # déjà enregistré : reste affiché
+        panel.combo_kind.set_active_id("all")
+        self.assertEqual(len(panel.store), 2)
+        self.assertIn("no journal", panel.error_label.get_text())
 
     def test_failed_check_is_not_up_to_date(self):
         panel = update.UpdatePanel()

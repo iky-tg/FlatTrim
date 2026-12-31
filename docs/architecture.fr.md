@@ -29,7 +29,7 @@ Le cœur du projet. Gère toutes les interactions avec `flatpak` via `subprocess
 - `list_usage(runtimes)` — applications qui utilisent chaque runtime : leur runtime, leurs extensions, et les extensions de ceux-ci. Les runtimes Nvidia qui ne correspondent pas au pilote chargé sont ignorés.
 - `list_unused_pins()` — runtimes épinglés qui semblent inutilisés.
 - `list_updates()` — mises à jour disponibles sans les refs masquées, et l'erreur si la vérification a échoué.
-- `list_removals()` — applications et runtimes supprimés récemment par n'importe quel outil, d'après `flatpak history`.
+- `list_history()` — opérations encore présentes dans le journal système, quel que soit l'outil, d'après `flatpak history`.
 
 **Détection des orphelins** :
 
@@ -42,7 +42,7 @@ orphelins  = inutilisés - refs masquées - SDK (si keep_dev_tools)
 
 ### `config.py`
 
-Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications` sérialisées en YAML dans `~/.config/flattrim/flattrim.yaml`.
+Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications`, `History` sérialisées en YAML dans `~/.config/flattrim/flattrim.yaml`.
 
 ### `distro.py`
 
@@ -66,21 +66,26 @@ Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/sy
 
 `check()` cherche les runtimes épinglés inutilisés et les mises à jour disponibles, et ne retourne que ce qui n'a pas encore été signalé (état dans `~/.local/state/flattrim/notified.json`). `Notifier` parle à `org.freedesktop.Notifications` par Gio, sans GTK ni libnotify. Un clic n'atteint qu'un processus vivant : `run_check()` attend donc jusqu'à 6 heures, puis lance `run.py --tab <onglet>`. Si FlatTrim est déjà ouvert, ce second lancement lui demande, par l'action `show-tab`, de passer au premier plan.
 
+### `history.py`
+
+`flatpak history` lit le journal système, qui efface ses plus vieilles entrées. `sync()` recopie les installations, mises à jour et suppressions dans `~/.local/state/flattrim/history.db` (SQLite). Les dates sont enregistrées en UTC, pour qu'une même opération ne soit jamais enregistrée deux fois. `sync()` relève aussi la taille de chaque ref installée : flatpak ne la connaît plus après une suppression, et c'est ce qui permet de retrouver la place libérée. Elle s'exécute à l'ouverture de la fenêtre, à l'affichage de l'onglet Historique, après une purge, et dans `run.py --check` si `history.daily` est activé.
+
 ## Couche interface
 
 Chaque onglet est une sous-classe de `Gtk.Box` :
 
 | Fichier | Classe | Rôle |
 |---|---|---|
-| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Fenêtre principale, Notebook à 6 onglets |
+| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Fenêtre principale, Notebook à 7 onglets |
 | `ui/dashboard.py` | `Dashboard(Gtk.Box)` | TreeView hiérarchique apps/runtimes |
 | `ui/update.py` | `UpdatePanel(Gtk.Box)` | Bouton MAJ + log temps réel |
 | `ui/purge.py` | `PurgePanel(Gtk.Box)` | Liste orphelins avec cases à cocher |
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak pin` et `flatpak mask` |
+| `ui/history.py` | `HistoryPanel(Gtk.Box)` | Opérations enregistrées, filtrées par nom et par type |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, lanceurs, mintupdate, purge |
 | `ui/help.py` | `HelpPanel(Gtk.Box)` | Texte d'aide statique, une section par onglet |
 | `ui/widgets.py` | `make_log_view()` | Vue de journal partagée avec boutons Copier/Vider |
-| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Filtre par nom partagé par quatre onglets ; une ligne masquée ne fait jamais partie de la sélection |
+| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Filtre par nom partagé par cinq onglets ; une ligne masquée ne fait jamais partie de la sélection |
 | `ui/dashboard.py` (méthode) | `_on_row_activated` | Double-clic → fenêtre de détails `flatpak info` |
 
 **Threading** : les opérations longues (`flatpak list`, `update`, `uninstall`) tournent dans un `threading.Thread` et remontent les résultats à GTK via `GLib.idle_add`. Ça évite de figer l'UI.
@@ -135,7 +140,7 @@ La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque mod
 
 Elle exécute aussi `python3 -m flattrim.i18n` pour vérifier que les dictionnaires de traduction EN et FR ont le même ensemble de clés.
 
-Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand) et `test_ui.py` (onglets, nécessite un affichage) :
+Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand), `test_history.py` (ce qui est gardé) et `test_ui.py` (onglets, nécessite un affichage) :
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

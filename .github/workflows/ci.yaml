@@ -45,6 +45,7 @@ jobs:
           python3 -c "import flattrim.distro; print('flattrim.distro OK')"
           python3 -c "import flattrim.mintupdate; print('flattrim.mintupdate OK')"
           python3 -c "import flattrim.notify; print('flattrim.notify OK')"
+          python3 -c "import flattrim.history; print('flattrim.history OK')"
           python3 -c "import flattrim.launcher; print('flattrim.launcher OK')"
           python3 -c "import flattrim.timer; print('flattrim.timer OK')"
           python3 -c "import flattrim.ui.app; print('flattrim.ui.app OK')"
@@ -52,6 +53,7 @@ jobs:
           python3 -c "import flattrim.ui.update; print('flattrim.ui.update OK')"
           python3 -c "import flattrim.ui.purge; print('flattrim.ui.purge OK')"
           python3 -c "import flattrim.ui.pins; print('flattrim.ui.pins OK')"
+          python3 -c "import flattrim.ui.history; print('flattrim.ui.history OK')"
           python3 -c "import flattrim.ui.config_panel; print('flattrim.ui.config_panel OK')"
           python3 -c "import flattrim.ui.help; print('flattrim.ui.help OK')"
 

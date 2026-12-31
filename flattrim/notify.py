@@ -14,7 +14,7 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from flattrim import config, flatpak, launcher
+from flattrim import config, flatpak, history, launcher
 from flattrim.i18n import tr
 
 _MAX_NAMES = 4
@@ -169,7 +169,15 @@ def open_tab(tab: str) -> None:
 
 def run_check() -> int:
     """Vérification en arrière-plan. Reste en vie tant qu'on peut cliquer."""
-    messages, state, errors = check(config.load())
+    cfg = config.load()
+    history_errors = []
+    if cfg.history.daily:  # d'abord : la suite peut attendre le réseau
+        try:
+            history.sync()
+        except Exception as e:  # noqa: BLE001
+            history_errors.append(str(e) or type(e).__name__)
+    messages, state, errors = check(cfg)
+    errors = history_errors + errors
     for error in errors:
         print(f"flattrim --check: {error}", file=sys.stderr)
     if messages:

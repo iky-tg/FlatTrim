@@ -28,7 +28,7 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 - `list_usage(runtimes)` — apps that use each runtime: their runtime, their extensions, and the extensions of those. Nvidia runtimes that do not match the loaded driver are ignored.
 - `list_unused_pins()` — pinned runtimes that seem unused.
 - `list_updates()` — available updates without the masked refs, and the error if the check failed.
-- `list_removals()` — apps and runtimes removed recently by any tool, from `flatpak history`.
+- `list_history()` — operations still in the system log, by any tool, from `flatpak history`.
 
 **Orphan detection**:
 
@@ -39,7 +39,7 @@ The core of the project. Handles all interactions with `flatpak` via `subprocess
 
 ### `config.py`
 
-Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications` serialized to YAML in `~/.config/flattrim/flattrim.yaml`.
+Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications`, `History` serialized to YAML in `~/.config/flattrim/flattrim.yaml`.
 
 ### `distro.py`
 
@@ -63,21 +63,26 @@ Generates `flattrim-update.service` and `flattrim-update.timer` in `~/.config/sy
 
 `check()` looks for unused pinned runtimes and available updates, and only returns what was not reported yet (state in `~/.local/state/flattrim/notified.json`). `Notifier` talks to `org.freedesktop.Notifications` through Gio, without GTK or libnotify. A click only reaches a living process, so `run_check()` waits up to 6 hours, then starts `run.py --tab <tab>`. If FlatTrim is already open, that second launch asks it, with the `show-tab` action, to come to the front.
 
+### `history.py`
+
+`flatpak history` reads the system log, which drops its oldest entries. `sync()` copies installs, updates and removals into `~/.local/state/flattrim/history.db` (SQLite). Dates are stored in UTC, so the same operation is never recorded twice. `sync()` also stores the size of each installed ref: flatpak no longer knows it after a removal, and this is how the freed space is found. It runs when the window opens, when the History tab is shown, after a purge, and in `run.py --check` if `history.daily` is enabled.
+
 ## UI layer
 
 Each tab is a subclass of `Gtk.Box`:
 
 | File | Class | Role |
 |---|---|---|
-| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Main window, 6-tab Notebook |
+| `ui/app.py` | `FlatTrimApp(Gtk.Application)` | Main window, 7-tab Notebook |
 | `ui/dashboard.py` | `Dashboard(Gtk.Box)` | Hierarchical TreeView of apps/runtimes |
 | `ui/update.py` | `UpdatePanel(Gtk.Box)` | Update list with checkboxes + real-time log |
 | `ui/purge.py` | `PurgePanel(Gtk.Box)` | Orphan list with checkboxes |
 | `ui/pins.py` | `PinsPanel(Gtk.Box)` | Protection via `flatpak pin` and `flatpak mask` |
+| `ui/history.py` | `HistoryPanel(Gtk.Box)` | Recorded operations, filtered by name and type |
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, launchers, mintupdate, purge |
 | `ui/help.py` | `HelpPanel(Gtk.Box)` | Static help text, one section per tab |
 | `ui/widgets.py` | `make_log_view()` | Shared log view with Copy/Clear buttons |
-| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Name filter shared by four tabs; a hidden row is never part of the selection |
+| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Name filter shared by five tabs; a hidden row is never part of the selection |
 | `ui/dashboard.py` (method) | `_on_row_activated` | Double-click → `flatpak info` details dialog |
 
 **Threading**: long operations (`flatpak list`, `update`, `uninstall`) run in a `threading.Thread` and push results back to GTK via `GLib.idle_add`. This avoids freezing the UI.
@@ -128,7 +133,7 @@ The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python m
 
 It also runs `python3 -m flattrim.i18n` to verify that the EN and FR translation dictionaries have the same set of keys.
 
-Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when) and `test_ui.py` (panels, needs a display):
+Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when), `test_history.py` (what is kept) and `test_ui.py` (panels, needs a display):
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

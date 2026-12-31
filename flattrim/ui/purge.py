@@ -10,7 +10,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import config, distro, flatpak  # noqa: E402
+from flattrim import config, distro, flatpak, history  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view
 
@@ -108,9 +108,12 @@ class PurgePanel(Gtk.Box):
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
             GLib.idle_add(self.refresh_btn.set_sensitive, True)
         try:
-            removals, oldest = flatpak.list_removals()
-        except Exception:  # noqa: BLE001
-            removals, oldest = None, None  # journal système illisible ou absent
+            events, error = history.refresh()
+        except Exception as e:  # noqa: BLE001
+            events, error = [], str(e)
+        removals, oldest = history.recent_removals(events)
+        if error and not events:
+            removals = None  # journal système illisible ou absent
         GLib.idle_add(self._show_removals, removals, oldest)
 
     def _update_removals_hint(self) -> None:
