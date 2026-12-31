@@ -10,7 +10,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
-from flattrim.ui.widgets import make_log_view  # noqa: E402
+from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 
 
@@ -55,6 +55,9 @@ class UpdatePanel(Gtk.Box):
 
         self.pack_start(header, False, False, 0)
 
+        self.search = SearchEntry(self._on_search_changed)
+        self.pack_start(self.search, False, False, 0)
+
         # Liste des mises à jour disponibles (prend tout l'espace)
         self.frame_updates = Gtk.Frame(label=tr("upd_frame_title"))
         box_updates = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -65,6 +68,7 @@ class UpdatePanel(Gtk.Box):
 
         self.listbox = Gtk.ListBox()
         self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+        filter_listbox(self.listbox, self.search)
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scrolled.add(self.listbox)
@@ -191,6 +195,7 @@ class UpdatePanel(Gtk.Box):
         else:
             for ref, v_local, v_remote in updates:
                 row = Gtk.ListBoxRow()
+                row.search_name = ref
                 hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 check = Gtk.CheckButton()
                 check.set_active(ref not in unchecked)
@@ -223,19 +228,25 @@ class UpdatePanel(Gtk.Box):
                 pass
         return False
 
+    def _on_search_changed(self) -> None:
+        self.listbox.invalidate_filter()
+        self._update_selection_state()
+
     def _update_selection_state(self) -> None:
-        count = sum(1 for c in self._checks if c.get_active())
-        self.update_selected_btn.set_sensitive(count > 0 and not self._busy)
+        self.update_selected_btn.set_sensitive(
+            bool(self._selected_refs()) and not self._busy)
 
     def _set_all(self, active: bool) -> None:
-        for c in self._checks:
-            c.set_active(active)
+        for (ref, *_versions), check in zip(self._updates, self._checks):
+            if self.search.matches(ref):
+                check.set_active(active)
 
     def _selected_refs(self) -> list[str]:
+        """Lignes cochées et visibles : ne pas toucher à une ligne masquée."""
         return [
-            self._updates[i][0]
-            for i, c in enumerate(self._checks)
-            if c.get_active()
+            ref
+            for (ref, *_versions), check in zip(self._updates, self._checks)
+            if check.get_active() and self.search.matches(ref)
         ]
 
     def _on_update_selected_clicked(self, _btn: Gtk.Button) -> None:

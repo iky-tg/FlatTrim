@@ -80,6 +80,7 @@ Chaque onglet est une sous-classe de `Gtk.Box` :
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, lanceurs, mintupdate, purge |
 | `ui/help.py` | `HelpPanel(Gtk.Box)` | Texte d'aide statique, une section par onglet |
 | `ui/widgets.py` | `make_log_view()` | Vue de journal partagée avec boutons Copier/Vider |
+| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Filtre par nom partagé par quatre onglets ; une ligne masquée ne fait jamais partie de la sélection |
 | `ui/dashboard.py` (méthode) | `_on_row_activated` | Double-clic → fenêtre de détails `flatpak info` |
 
 **Threading** : les opérations longues (`flatpak list`, `update`, `uninstall`) tournent dans un `threading.Thread` et remontent les résultats à GTK via `GLib.idle_add`. Ça évite de figer l'UI.

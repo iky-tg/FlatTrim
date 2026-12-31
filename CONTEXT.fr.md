@@ -57,7 +57,6 @@ Le projet a d'abord été tenté en **Go + gotk3**, mais cette bibliothèque est
 ## Idées pour la suite (non planifiées)
 
 - **Double-clic sur une ligne** du tableau de bord : afficher une fenêtre de détails pour un runtime (taille, dépendances, apps qui l'utilisent).
-- **Barre de recherche** dans le tableau de bord pour filtrer parmi les apps et runtimes.
 - **Notifications desktop** (libnotify) quand une mise à jour automatique (timer systemd) se termine.
 - **Historique SQLite** des purges et mises à jour (date, refs concernées, espace libéré).
 - **Support multi-distributions** pour désactiver les MAJ Flatpak dans GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).

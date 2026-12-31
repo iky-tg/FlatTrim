@@ -9,6 +9,7 @@ from gi.repository import Gtk, GLib  # noqa: E402
 
 from flattrim import config, flatpak  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
+from flattrim.ui.widgets import SearchEntry, make_no_match_label  # noqa: E402
 
 
 _ORPHAN_COLOR = "#e01b24"  # lisible sur thème clair et sombre
@@ -35,9 +36,14 @@ class Dashboard(Gtk.Box):
         header.pack_end(refresh_btn, False, False, 0)
         self.pack_start(header, False, False, 0)
 
+        self.search = SearchEntry(self._apply_filter)
+        self.pack_start(self.search, False, False, 0)
+
         # TreeStore : name, version, arch, size, fg_color, fg_set
         self.store = Gtk.TreeStore(str, str, str, str, str, bool, str)  # + ref
-        self.view = Gtk.TreeView(model=self.store)
+        self.filtered = self.store.filter_new()
+        self.filtered.set_visible_func(self._is_visible)
+        self.view = Gtk.TreeView(model=self.filtered)
         self.view.connect("row-activated", self._on_row_activated)
 
         # Colonne "Nom" simple, en rouge pour les orphelins
@@ -55,7 +61,32 @@ class Dashboard(Gtk.Box):
 
         scrolled = Gtk.ScrolledWindow()
         scrolled.add(self.view)
-        self.pack_start(scrolled, True, True, 0)
+        self.no_match = make_no_match_label()
+        self.no_match.set_no_show_all(True)
+        self.no_match.hide()
+        overlay = Gtk.Overlay()
+        overlay.add(scrolled)
+        overlay.add_overlay(self.no_match)
+        self.pack_start(overlay, True, True, 0)
+
+    def _is_visible(self, model, iter_, _data) -> bool:
+        """Une section reste visible tant qu'une de ses lignes l'est."""
+        if not self.search.get_text().strip():
+            return True
+        ref = model.get_value(iter_, 6)
+        if ref:
+            return self.search.matches(ref)
+        child = model.iter_children(iter_)
+        while child is not None:
+            if self.search.matches(model.get_value(child, 6) or ""):
+                return True
+            child = model.iter_next(child)
+        return False
+
+    def _apply_filter(self) -> None:
+        self.filtered.refilter()
+        self.view.expand_all()
+        self.no_match.set_visible(len(self.store) > 0 and len(self.filtered) == 0)
 
     def refresh_async(self) -> None:
         """Lance le chargement en arrière-plan (thread) puis met à jour l'UI."""
@@ -103,7 +134,7 @@ class Dashboard(Gtk.Box):
                 4, None, 5, False, 6, app.ref,
             )
 
-        self.view.expand_all()
+        self._apply_filter()
         return False  # ne pas re-appeler idle_add
 
 

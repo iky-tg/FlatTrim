@@ -77,6 +77,7 @@ Each tab is a subclass of `Gtk.Box`:
 | `ui/config_panel.py` | `ConfigPanel(Gtk.Box)` | Timer, launchers, mintupdate, purge |
 | `ui/help.py` | `HelpPanel(Gtk.Box)` | Static help text, one section per tab |
 | `ui/widgets.py` | `make_log_view()` | Shared log view with Copy/Clear buttons |
+| `ui/widgets.py` | `SearchEntry`, `filter_listbox()` | Name filter shared by four tabs; a hidden row is never part of the selection |
 | `ui/dashboard.py` (method) | `_on_row_activated` | Double-click → `flatpak info` details dialog |
 
 **Threading**: long operations (`flatpak list`, `update`, `uninstall`) run in a `threading.Thread` and push results back to GTK via `GLib.idle_add`. This avoids freezing the UI.

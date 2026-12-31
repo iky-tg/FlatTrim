@@ -9,6 +9,41 @@ from gi.repository import Gtk  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 
 
+class SearchEntry(Gtk.SearchEntry):
+    """Champ qui filtre une liste par nom. Échap l'efface."""
+
+    def __init__(self, on_changed) -> None:
+        super().__init__()
+        self.set_placeholder_text(tr("search_placeholder"))
+        # « changed » et non « search-changed », qui attend un peu : la liste
+        # affichée et la sélection doivent toujours correspondre au texte.
+        self.connect("changed", lambda _e: on_changed())
+        self.connect("stop-search", lambda _e: self.set_text(""))
+
+    def matches(self, name: str) -> bool:
+        """Vrai si `name` contient tous les mots saisis, sans tenir compte de la casse."""
+        name = name.casefold()
+        return all(word in name for word in self.get_text().casefold().split())
+
+
+def make_no_match_label() -> Gtk.Label:
+    """Message affiché quand le filtre masque toutes les lignes."""
+    label = Gtk.Label(label=tr("search_no_match"))
+    label.set_margin_top(12)
+    label.set_margin_bottom(12)
+    label.get_style_context().add_class("dim-label")
+    label.show()
+    return label
+
+
+def filter_listbox(listbox: Gtk.ListBox, search: SearchEntry) -> None:
+    """Filtre les lignes d'après leur `search_name`. Une ligne qui n'en a pas
+    (message « rien à afficher ») reste visible."""
+    listbox.set_filter_func(
+        lambda row: not hasattr(row, "search_name") or search.matches(row.search_name))
+    listbox.set_placeholder(make_no_match_label())
+
+
 def make_log_view(min_height: int = 100):
     """Construit un cadre 'Journal' avec titre et boutons Copier/Vider
     sur la même ligne, puis la zone de texte en dessous.

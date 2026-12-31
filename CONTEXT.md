@@ -56,7 +56,6 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 ## Ideas for later (unplanned)
 
 - **Double-click on a row** in the dashboard: show a details window for a runtime (size, dependencies, apps using it).
-- **Search bar** in the dashboard to filter apps and runtimes.
 - **Desktop notifications** (libnotify) when an automatic update (systemd timer) finishes.
 - **SQLite history** of purges and updates (date, refs involved, space freed).
 - **Multi-distro support** to disable Flatpak updates in GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
