@@ -1,4 +1,4 @@
-"""Timers systemd user : mise à jour automatique et notifications."""
+"""Timers systemd user : mise à jour automatique et vérification quotidienne."""
 from __future__ import annotations
 
 import subprocess
@@ -66,7 +66,7 @@ def _notify_service_content() -> str:
     # KillMode : la fenêtre ouverte par un clic doit survivre au service.
     command = launcher.command()
     return f"""[Unit]
-Description=FlatTrim notifications
+Description=FlatTrim daily check
 ConditionPathExists={command[-1].replace("%", "%%")}
 
 [Service]
@@ -79,7 +79,7 @@ KillMode=process
 
 def _notify_timer_content() -> str:
     return f"""[Unit]
-Description=FlatTrim daily check for notifications
+Description=FlatTrim daily check timer
 
 [Timer]
 OnCalendar=daily
@@ -123,13 +123,13 @@ def remove() -> None:
 
 
 def install_notify() -> None:
-    """Active la vérification quotidienne des notifications."""
+    """Active la vérification quotidienne (notifications, historique)."""
     _install(NOTIFY_SERVICE_NAME, _notify_service_content(),
              NOTIFY_TIMER_NAME, _notify_timer_content())
 
 
 def remove_notify() -> None:
-    """Désactive la vérification quotidienne des notifications."""
+    """Désactive la vérification quotidienne."""
     _remove(NOTIFY_SERVICE_NAME, NOTIFY_TIMER_NAME)
 
 

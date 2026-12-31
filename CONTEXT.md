@@ -34,6 +34,7 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 - `flattrim/launcher.py` — `.desktop` file creation (menu + desktop).
 - `flattrim/timer.py` — systemd user timer generation and activation.
 - `flattrim/notify.py` — daily check (`run.py --check`) and desktop notifications.
+- `flattrim/history.py` — operation history, copied from `flatpak history` into SQLite (`~/.local/state/flattrim/history.db`).
 - `flattrim/ui/*.py` — GTK3 interface (one class per tab).
 
 ## Key design decisions
@@ -57,7 +58,6 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 
 - **Double-click on a row** in the dashboard: show a details window for a runtime (size, dependencies, apps using it).
 - **Desktop notifications** (libnotify) when an automatic update (systemd timer) finishes.
-- **SQLite history** of purges and updates (date, refs involved, space freed).
 - **Multi-distro support** to disable Flatpak updates in GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
 - **Unit tests** for `_is_auth_cancelled`.
 - **Full i18n** (English/French) with a language selector in Configuration.
@@ -88,7 +88,6 @@ To build it locally: `packaging/build-deb.sh` (result in `dist/`). CI also build
 ## Not done yet (backlog)
 
 - AppImage packaging
-- SQLite history of purges and updates
 - Desktop notifications (libnotify) at the end of updates
 - Ubuntu/GNOME Software support for disabling Flatpak updates
 - Fedora / Arch / openSUSE support for disabling Flatpak updates

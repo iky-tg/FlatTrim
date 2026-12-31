@@ -1,4 +1,4 @@
-"""Fenêtre principale de FlatTrim : Notebook avec 6 onglets."""
+"""Fenêtre principale de FlatTrim : Notebook avec 7 onglets."""
 from __future__ import annotations
 
 import gi
@@ -11,6 +11,7 @@ from flattrim.ui.dashboard import Dashboard  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 from flattrim.ui.purge import PurgePanel  # noqa: E402
 from flattrim.ui.pins import PinsPanel  # noqa: E402
+from flattrim.ui.history import HistoryPanel  # noqa: E402
 from flattrim.ui.update import UpdatePanel  # noqa: E402
 from flattrim.ui.config_panel import ConfigPanel  # noqa: E402
 from flattrim.ui.help import HelpPanel  # noqa: E402
@@ -54,6 +55,7 @@ class FlatTrimApp(Gtk.Application):
         self.dashboard: Dashboard | None = None
         self.purge: PurgePanel | None = None
         self.pins: PinsPanel | None = None
+        self.history: HistoryPanel | None = None
         self.update_panel: UpdatePanel | None = None
         self.config_panel: ConfigPanel | None = None
         self._update_tab_badge: Gtk.Label | None = None
@@ -121,12 +123,15 @@ class FlatTrimApp(Gtk.Application):
         self.update_panel = UpdatePanel(on_count_changed=self._on_update_count_changed)
         notebook.append_page(self.update_panel, tab_box)
 
-        # Onglets 3-6
+        # Onglets 3-7
         self.purge = PurgePanel()
         notebook.append_page(self.purge, Gtk.Label(label=tr("tab_purge")))
 
         self.pins = PinsPanel()
         notebook.append_page(self.pins, Gtk.Label(label=tr("tab_pins")))
+
+        self.history = HistoryPanel()
+        notebook.append_page(self.history, Gtk.Label(label=tr("tab_history")))
 
         self.config_panel = ConfigPanel(on_purge_pref_changed=self._on_purge_pref_changed)
         notebook.append_page(self.config_panel, Gtk.Label(label=tr("tab_config")))
@@ -146,6 +151,8 @@ class FlatTrimApp(Gtk.Application):
             self.purge.refresh_async()
         if self.pins is not None:
             self.pins.refresh_async()
+        if self.history is not None:
+            self.history.refresh_async()
         if self.update_panel is not None:
             self.update_panel.refresh_update_count()
 
@@ -162,6 +169,8 @@ class FlatTrimApp(Gtk.Application):
     def _on_tab_switched(self, _notebook, page, _page_num) -> None:
         if page is self.update_panel and self.update_panel is not None:
             self.update_panel.refresh_update_count()
+        elif page is self.history and self.history is not None:
+            self.history.refresh_async()
 
     def _on_purge_pref_changed(self) -> None:
         """Le réglage des SDK change la liste des orphelins."""

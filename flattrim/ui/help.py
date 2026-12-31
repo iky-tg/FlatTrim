@@ -20,6 +20,7 @@ _SECTIONS = (
     ("tab_update", "help_update"),
     ("tab_purge", "help_purge"),
     ("tab_pins", "help_pins"),
+    ("tab_history", "help_history"),
     ("tab_config", "help_config"),
 )
 

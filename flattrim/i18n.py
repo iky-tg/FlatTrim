@@ -31,6 +31,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_update": "Update",
         "tab_purge": "Purge",
         "tab_pins": "Protection",
+        "tab_history": "History",
         "tab_config": "Configuration",
         "tab_help": "Help",
         # Recherche
@@ -130,6 +131,26 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "pins_log_pinned": "🔒 Protected : {ref}",
         "pins_log_unpinned": "🔓 Protection removed : {ref}",
         "pins_log_cancel": "Cancelled.",
+        # Onglet Historique
+        "hist_title": "Flatpak operations",
+        "hist_explanation": "Installs, updates and removals made by any tool, not only FlatTrim. The system log forgets them after a while; FlatTrim keeps them.",
+        "hist_all": "All operations",
+        "hist_install": "Install",
+        "hist_update": "Update",
+        "hist_remove": "Removal",
+        "hist_only_install": "Installs",
+        "hist_only_update": "Updates",
+        "hist_only_remove": "Removals",
+        "hist_col_date": "Date",
+        "hist_col_kind": "Operation",
+        "hist_col_ref": "Application / Runtime",
+        "hist_col_size": "Space freed",
+        "hist_summary": "{count} operation(s) shown",
+        "hist_freed": "about {size} freed",
+        "hist_since": "history starts on {date}",
+        "hist_empty": "No operation recorded yet.",
+        "hist_no_match": "No operation matches these filters.",
+        "hist_error": "The history could not be updated: {error}",
         # Onglet Configuration
         "cfg_title_autoupdate": "Automatic update",
         "cfg_check_autoupdate": "Enable automatic update (systemd timer)",
@@ -148,6 +169,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_notify_hint": "Checked once a day, even when FlatTrim is closed. The same thing is only reported once.",
         "cfg_notify_now": "Check now",
         "cfg_notify_now_tooltip": "Shows everything there is to report, even if already reported",
+        "cfg_history_title": "History",
+        "cfg_check_history": "Also record operations when FlatTrim is closed",
+        "cfg_history_hint": "Once a day. Otherwise, operations are only recorded when FlatTrim is open, and those the system log has already forgotten are lost.",
         "cfg_purge_title": "Purge",
         "cfg_check_keep_dev": "Never propose SDKs (org.*.Sdk) for purge",
         "cfg_mint_title": "Update Manager",
@@ -196,7 +220,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Pinned: a runtime that Flatpak keeps even if nothing uses it. Flatpak pins by itself the runtimes you install explicitly."
         ),
         "help_search_title": "Finding a row",
-        "help_search": "In the Dashboard, Update, Purge and Protection tabs, type part of a name to filter the list (Ctrl+F goes to the field, Esc clears it). In Purge and Update, the selection only covers the rows shown: a row hidden by the filter is never removed nor updated by “Purge selection” or “Update selected”.",
+        "help_search": "In the Dashboard, Update, Purge, Protection and History tabs, type part of a name to filter the list (Ctrl+F goes to the field, Esc clears it). In Purge and Update, the selection only covers the rows shown: a row hidden by the filter is never removed nor updated by “Purge selection” or “Update selected”.",
         "help_space_title": "Where to find space to recover",
         "help_space": "Automatic cleanups only remove orphans. A pinned runtime is never one of them, even if nothing uses it any more: an old graphics driver can stay for months. The Protection tab reports these pinned runtimes that seem unused. Unpin them if you no longer need them, then remove them in the Purge tab.",
         "help_dashboard": (
@@ -215,6 +239,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Shows which apps use each runtime.\n"
             "• “Pin” protects a runtime: it is no longer offered for purge, but it is no longer updated either, including for security fixes. Keep this for the runtimes you really need.\n"
             "• “never purged, still updated” means that the runtime is only pinned in Flatpak."
+        ),
+        "help_history": (
+            "• Lists installs, updates and removals, by any tool, even those the system log has forgotten.\n"
+            "• Filter by name or by type of operation. “Space freed” is an estimate, known only for what FlatTrim saw installed before the removal.\n"
+            "• To miss nothing, enable the daily recording in the Configuration tab."
         ),
         "help_config": (
             "• Automatic update: updates your Flatpaks every day, week or month, at the chosen hour.\n"
@@ -244,6 +273,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_update": "Mise à jour",
         "tab_purge": "Purge",
         "tab_pins": "Protection",
+        "tab_history": "Historique",
         "tab_config": "Configuration",
         "tab_help": "Aide",
         # Recherche
@@ -343,6 +373,26 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "pins_log_pinned": "🔒 Protégé : {ref}",
         "pins_log_unpinned": "🔓 Protection retirée : {ref}",
         "pins_log_cancel": "Annulation.",
+        # Onglet Historique
+        "hist_title": "Opérations Flatpak",
+        "hist_explanation": "Installations, mises à jour et suppressions faites par n'importe quel outil, pas seulement FlatTrim. Le journal du système finit par les oublier ; FlatTrim les garde.",
+        "hist_all": "Toutes les opérations",
+        "hist_install": "Installation",
+        "hist_update": "Mise à jour",
+        "hist_remove": "Suppression",
+        "hist_only_install": "Installations",
+        "hist_only_update": "Mises à jour",
+        "hist_only_remove": "Suppressions",
+        "hist_col_date": "Date",
+        "hist_col_kind": "Opération",
+        "hist_col_ref": "Application / Runtime",
+        "hist_col_size": "Place libérée",
+        "hist_summary": "{count} opération(s) affichée(s)",
+        "hist_freed": "environ {size} libérés",
+        "hist_since": "l'historique commence le {date}",
+        "hist_empty": "Aucune opération enregistrée pour l'instant.",
+        "hist_no_match": "Aucune opération ne correspond à ces filtres.",
+        "hist_error": "L'historique n'a pas pu être mis à jour : {error}",
         # Onglet Configuration
         "cfg_title_autoupdate": "Mise à jour automatique",
         "cfg_check_autoupdate": "Activer la mise à jour automatique (timer systemd)",
@@ -361,6 +411,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_notify_hint": "Vérification une fois par jour, même quand FlatTrim est fermé. Une même chose n'est signalée qu'une fois.",
         "cfg_notify_now": "Vérifier maintenant",
         "cfg_notify_now_tooltip": "Affiche tout ce qu'il y a à signaler, même ce qui l'a déjà été",
+        "cfg_history_title": "Historique",
+        "cfg_check_history": "Enregistrer aussi les opérations quand FlatTrim est fermé",
+        "cfg_history_hint": "Une fois par jour. Sinon, les opérations ne sont enregistrées que quand FlatTrim est ouvert, et celles que le journal du système a déjà oubliées sont perdues.",
         "cfg_purge_title": "Purge",
         "cfg_check_keep_dev": "Ne jamais proposer les SDK (org.*.Sdk) à la purge",
         "cfg_mint_title": "Gestionnaire de mises à jour",
@@ -409,7 +462,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Épinglé : un runtime que Flatpak garde même si rien ne l'utilise. Flatpak épingle de lui-même les runtimes que vous installez explicitement."
         ),
         "help_search_title": "Retrouver une ligne",
-        "help_search": "Dans les onglets Tableau de bord, Mise à jour, Purge et Protection, tapez une partie d'un nom pour filtrer la liste (Ctrl+F va au champ, Échap l'efface). Dans Purge et Mise à jour, la sélection ne porte que sur les lignes affichées : une ligne masquée par le filtre n'est jamais supprimée par « Purger la sélection » ni mise à jour par « Mettre à jour la sélection ».",
+        "help_search": "Dans les onglets Tableau de bord, Mise à jour, Purge, Protection et Historique, tapez une partie d'un nom pour filtrer la liste (Ctrl+F va au champ, Échap l'efface). Dans Purge et Mise à jour, la sélection ne porte que sur les lignes affichées : une ligne masquée par le filtre n'est jamais supprimée par « Purger la sélection » ni mise à jour par « Mettre à jour la sélection ».",
         "help_space_title": "Où trouver de la place à récupérer",
         "help_space": "Les nettoyages automatiques ne suppriment que les orphelins. Un runtime épinglé n'en fait jamais partie, même si plus rien ne l'utilise : un ancien pilote graphique peut ainsi rester des mois. L'onglet Protection signale ces runtimes épinglés qui semblent inutilisés. Désépinglez-les si vous n'en avez plus besoin, puis supprimez-les dans l'onglet Purge.",
         "help_dashboard": (
@@ -428,6 +481,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Indique quelles applications utilisent chaque runtime.\n"
             "• « Épingler » protège un runtime : il n'est plus proposé à la purge, mais il n'est plus mis à jour non plus, même pour la sécurité. À réserver aux runtimes dont vous avez vraiment besoin.\n"
             "• « jamais purgé, mais mis à jour » signifie que le runtime est seulement épinglé dans Flatpak."
+        ),
+        "help_history": (
+            "• Liste les installations, mises à jour et suppressions, quel que soit l'outil, même celles que le journal du système a oubliées.\n"
+            "• Filtrez par nom ou par type d'opération. « Place libérée » est une estimation, connue seulement pour ce que FlatTrim a vu installé avant la suppression.\n"
+            "• Pour ne rien manquer, activez l'enregistrement quotidien dans l'onglet Configuration."
         ),
         "help_config": (
             "• Mise à jour automatique : met à jour vos Flatpak chaque jour, semaine ou mois, à l'heure choisie.\n"

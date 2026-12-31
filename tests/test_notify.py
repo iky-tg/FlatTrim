@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from flattrim import config, flatpak, notify, timer
+from flattrim import config, flatpak, history, notify, timer
 
 
 def pin(name):
@@ -59,6 +59,15 @@ class CheckTests(unittest.TestCase):
     def test_only_what_is_enabled(self):
         self.cfg.notifications.unused_pins = False
         self.assertEqual(self.check(pins=["a.Old"], updates=[("a/b/c", "1", "2")]), ["update"])
+
+    def test_history_is_recorded_only_when_enabled(self):
+        self.cfg.notifications = config.Notifications()
+        for daily in (False, True):
+            self.cfg.history.daily = daily
+            with mock.patch.object(config, "load", return_value=self.cfg), \
+                    mock.patch.object(history, "sync") as sync:
+                self.assertEqual(notify.run_check(), 0)
+            self.assertEqual(sync.called, daily)
 
     def test_damaged_state_is_ignored(self):
         self.check(pins=["a.Old"])

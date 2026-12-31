@@ -49,7 +49,8 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 - **Update**: "Check for updates" button, list with checkboxes, "Update selected" button, "Update all" button, and "Refresh metadata" button (`flatpak update --appstream`). Real-time log.
 - **Safe purge**: list of orphan runtimes with checkboxes. The list is the one Flatpak itself considers unused, and only the checked rows are removed. The tab also lists recent removals made by any tool.
 - **Protection**: protect runtimes with `flatpak pin` (never purged) and `flatpak mask` (never updated). The tab shows which apps use each runtime and reports pinned runtimes that seem unused. Useful for packages needed by apps installed outside Flatpak (e.g. via APT).
-- **Search**: filter by name in these four tabs (Ctrl+F). Rows hidden by the filter are not part of the selection.
+- **Search**: filter by name in these four tabs and in the history (Ctrl+F). Rows hidden by the filter are not part of the selection.
+- **History**: a tab keeps installs, updates and removals made by any tool, even after the system log has forgotten them, with the space freed when it is known. It can also be recorded once a day when the window is closed (in Configuration).
 - **Automation**: generates a systemd user timer to update Flatpak at your chosen frequency (daily, weekly, monthly).
 - **Notifications**: once a day, even when the window is closed, tells you when a pinned runtime seems unused or when updates are available. A click opens the right tab. Enable them in Configuration.
 - **System integration**: install/uninstall launchers (application menu and desktop). On Linux Mint, can disable Flatpak update handling in the Update Manager and restart it.
@@ -97,8 +98,9 @@ To install the launcher in the menu: open the **Configuration** tab and check **
 2. **Update**: click "Check for updates", select the ones you want, then "Update selected" (or "Update all"). Use "Refresh metadata" if no updates are detected.
 3. **Purge**: check the orphans to remove, then click "Purge selection". You can verify the total first.
 4. **Protection**: see which apps use each runtime, and protect or unprotect it.
-5. **Configuration**: enable the systemd timer for automatic updates, install launchers, adjust purge preferences, change the interface language (Auto / Français / English — restart required).
-6. **Help**: find these explanations inside the application.
+5. **History**: look up what was installed, updated or removed, and when.
+6. **Configuration**: enable the systemd timer for automatic updates, install launchers, adjust purge preferences, change the interface language (Auto / Français / English — restart required).
+7. **Help**: find these explanations inside the application.
 
 ## Project structure
 
@@ -109,6 +111,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │   ├── distro.py        # distribution detection, Mint integration
     │   ├── mintupdate.py    # Mint Update Manager restart
     │   ├── notify.py        # Daily check and notifications
+    │   ├── history.py       # Operation history (SQLite)
     │   ├── launcher.py      # .desktop file creation
     │   ├── timer.py         # systemd timer
     │   └── ui/
@@ -117,6 +120,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │       ├── update.py    # Update tab
     │       ├── purge.py     # Purge tab
     │       ├── pins.py      # Protection tab
+    │       ├── history.py   # History tab
     │       ├── config_panel.py # Configuration tab
     │       ├── help.py      # Help tab
     │       └── widgets.py   # shared widgets (log view, etc.)
