@@ -45,7 +45,7 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 
 ## Features
 
-- **Dashboard**: hierarchical list of apps and runtimes with size and version. Orphan runtimes are highlighted in red. Double-click on a row to see `flatpak info` details.
+- **Dashboard**: hierarchical list of apps and runtimes with size and version. A "Used by" column shows which apps need each runtime or extension. Orphan runtimes are highlighted in red. Double-click on a row to see `flatpak info` details.
 - **Update**: "Check for updates" button, list with checkboxes, "Update selected" button, "Update all" button, and "Refresh metadata" button (`flatpak update --appstream`). Real-time log.
 - **Safe purge**: list of orphan runtimes with checkboxes. The list is the one Flatpak itself considers unused, and only the checked rows are removed. The tab also lists recent removals made by any tool.
 - **Protection**: protect runtimes with `flatpak pin` (never purged) and `flatpak mask` (never updated). The tab shows which apps use each runtime and reports pinned runtimes that seem unused. Useful for packages needed by apps installed outside Flatpak (e.g. via APT).

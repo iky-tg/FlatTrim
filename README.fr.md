@@ -47,7 +47,7 @@ Certains systèmes suppriment déjà les runtimes inutilisés : Linux Mint 22 le
 
 ## Fonctionnalités
 
-- **Tableau de bord** : liste hiérarchique des applications et des runtimes, avec leur taille et version. Les runtimes orphelins sont surlignés en rouge. Double-clic sur une ligne pour voir les détails `flatpak info`.
+- **Tableau de bord** : liste hiérarchique des applications et des runtimes, avec leur taille et version. Une colonne « Utilisé par » indique les applications qui ont besoin de chaque runtime ou extension. Les runtimes orphelins sont surlignés en rouge. Double-clic sur une ligne pour voir les détails `flatpak info`.
 - **Mise à jour** : liste avec cases à cocher, « Mettre à jour la sélection », « Tout mettre à jour » et « Rafraîchir les métadonnées » (`flatpak update --appstream`). Journal en temps réel.
 - **Purge sécurisée** : liste des orphelins avec cases à cocher. Vous choisissez ce qui est supprimé. La liste est celle que Flatpak juge lui-même inutilisée, et seules les lignes cochées sont supprimées. L'onglet liste aussi les suppressions récentes, quel que soit l'outil.
 - **Protection** : protège des runtimes avec `flatpak pin` (jamais purgés) et `flatpak mask` (jamais mis à jour). L'onglet indique quelles applications utilisent chaque runtime et signale les runtimes épinglés qui semblent inutilisés.

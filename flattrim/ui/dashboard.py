@@ -5,11 +5,12 @@ import gi
 import subprocess
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GLib  # noqa: E402
+from gi.repository import Gtk, GLib, Pango  # noqa: E402
 
 from flattrim import config, flatpak  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
-from flattrim.ui.widgets import SearchEntry, make_no_match_label  # noqa: E402
+from flattrim.ui.widgets import (  # noqa: E402
+    SearchEntry, make_no_match_label, summarize_apps)
 
 
 _ORPHAN_COLOR = "#e01b24"  # lisible sur thème clair et sombre
@@ -39,8 +40,9 @@ class Dashboard(Gtk.Box):
         self.search = SearchEntry(self._apply_filter)
         self.pack_start(self.search, False, False, 0)
 
-        # TreeStore : name, version, arch, size, fg_color, fg_set
-        self.store = Gtk.TreeStore(str, str, str, str, str, bool, str)  # + ref
+        # TreeStore : name, version, arch, size, fg_color, fg_set, ref,
+        # « utilisé par », infobulle (markup : toutes les applications)
+        self.store = Gtk.TreeStore(str, str, str, str, str, bool, str, str, str)
         self.filtered = self.store.filter_new()
         self.filtered.set_visible_func(self._is_visible)
         self.view = Gtk.TreeView(model=self.filtered)
@@ -53,6 +55,14 @@ class Dashboard(Gtk.Box):
             text=0, foreground=4, foreground_set=5)
         col_name.set_expand(True)
         self.view.append_column(col_name)
+
+        renderer_usage = Gtk.CellRendererText(ellipsize=Pango.EllipsizeMode.END)
+        col_usage = Gtk.TreeViewColumn(tr("dash_used_by"), renderer_usage, text=7)
+        col_usage.set_expand(True)
+        col_usage.set_resizable(True)
+        col_usage.set_min_width(180)
+        self.view.append_column(col_usage)
+        self.view.set_tooltip_column(8)
 
         for title, idx in ((tr("dash_version"), 1), (tr("dash_arch"), 2), (tr("dash_size"), 3)):
             renderer = Gtk.CellRendererText()
@@ -99,6 +109,37 @@ class Dashboard(Gtk.Box):
             GLib.idle_add(self._render, usage)
         except Exception as e:  # noqa: BLE001
             GLib.idle_add(self.total_label.set_text, tr("dash_error", error=str(e)))
+            return
+        # Plus lent (flatpak est interrogé pour chaque application et chaque
+        # runtime utilisé) : complète la liste déjà affichée.
+        try:
+            apps = flatpak.list_usage(usage.runtimes)
+            GLib.idle_add(self._show_usage, usage.runtimes, apps)
+        except Exception as e:  # noqa: BLE001
+            GLib.idle_add(self._show_usage, usage.runtimes, None, str(e))
+
+    def _show_usage(self, runtimes: list[flatpak.Ref],
+                    usage: dict[str, list[str]] | None, error: str = "") -> bool:
+        """Remplit la colonne « Utilisé par ».
+        `usage` vaut None si la recherche a échoué."""
+        if not len(self.store):
+            return False
+        by_ref = {rt.ref: rt for rt in runtimes}
+        for row in self.store[0].iterchildren():
+            ref, tooltip = row[6], None
+            if ref not in by_ref:  # liste rafraîchie entre-temps
+                continue
+            if usage is None:
+                text, tooltip = tr("dash_used_by_unknown"), error
+            elif usage[ref]:
+                text, tooltip = summarize_apps(usage[ref]), "\n".join(usage[ref])
+            elif flatpak.is_dev_tool(by_ref[ref]):
+                text = tr("dash_used_by_dev_tool")
+            else:
+                text = tr("dash_used_by_none")
+            row[7] = text
+            row[8] = GLib.markup_escape_text(tooltip) if tooltip else None
+        return False
 
     def _render(self, u: flatpak.Usage) -> bool:
         self.store.clear()
@@ -121,6 +162,7 @@ class Dashboard(Gtk.Box):
                 it,
                 0, name, 1, rt.branch, 2, rt.arch, 3, flatpak.human_size(rt.size),
                 4, fg, 5, fg_set, 6, rt.ref,
+                7, tr("dash_used_by_searching"),
             )
 
         # Section apps

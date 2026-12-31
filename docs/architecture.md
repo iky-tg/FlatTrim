@@ -102,6 +102,8 @@ Each tab is a subclass of `Gtk.Box`:
       -> GLib.idle_add(_render, usage)
         -> store.clear()
         -> fills the TreeStore
+      -> flatpak.list_usage(): slower, one `flatpak info` per app and per used runtime
+      -> GLib.idle_add(_show_usage, ...): fills the "Used by" column
 
 **Purge**:
 

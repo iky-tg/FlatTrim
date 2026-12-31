@@ -63,6 +63,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "dash_details_ref": "Reference",
         "dash_version": "Version",
         "dash_arch": "Arch",
+        "dash_used_by": "Used by",
+        "dash_used_by_searching": "Searching…",
+        "dash_used_by_none": "No application",
+        "dash_used_by_dev_tool": "No application (used to build apps)",
+        "dash_used_by_unknown": "Unknown (error)",
         # Onglet Mise à jour
         "upd_title": "Flatpak updates",
         "upd_check": "Check for updates",
@@ -225,6 +230,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_space": "Automatic cleanups only remove orphans. A pinned runtime is never one of them, even if nothing uses it any more: an old graphics driver can stay for months. The Protection tab reports these pinned runtimes that seem unused. Unpin them if you no longer need them, then remove them in the Purge tab.",
         "help_dashboard": (
             "• Lists your apps and runtimes, with their size and version. Orphans are shown in red.\n"
+            "• “Used by” shows which apps need each runtime or extension. Hover over a row to see them all.\n"
             "• Double-click a row to see its details."
         ),
         "help_update": (
@@ -305,6 +311,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "dash_details_ref": "Référence",
         "dash_version": "Version",
         "dash_arch": "Arch",
+        "dash_used_by": "Utilisé par",
+        "dash_used_by_searching": "Recherche…",
+        "dash_used_by_none": "Aucune application",
+        "dash_used_by_dev_tool": "Aucune application (sert à compiler)",
+        "dash_used_by_unknown": "Inconnu (erreur)",
         # Onglet Mise à jour
         "upd_title": "Mise à jour des flatpaks",
         "upd_check": "Vérifier les mises à jour",
@@ -467,6 +478,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_space": "Les nettoyages automatiques ne suppriment que les orphelins. Un runtime épinglé n'en fait jamais partie, même si plus rien ne l'utilise : un ancien pilote graphique peut ainsi rester des mois. L'onglet Protection signale ces runtimes épinglés qui semblent inutilisés. Désépinglez-les si vous n'en avez plus besoin, puis supprimez-les dans l'onglet Purge.",
         "help_dashboard": (
             "• Liste vos applications et vos runtimes, avec leur taille et leur version. Les orphelins sont en rouge.\n"
+            "• « Utilisé par » indique les applications qui ont besoin de chaque runtime ou extension. Survolez une ligne pour les voir toutes.\n"
             "• Double-cliquez sur une ligne pour voir ses détails."
         ),
         "help_update": (
