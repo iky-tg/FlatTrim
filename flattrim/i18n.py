@@ -33,6 +33,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_pins": "Protection",
         "tab_config": "Configuration",
         "tab_help": "Help",
+        # Recherche
+        "search_placeholder": "Filter by name (Ctrl+F)",
+        "search_no_match": "No name matches this search.",
         # Tailles
         "size_units": "B kB MB GB TB",
         "size_decimal": ".",
@@ -192,6 +195,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Orphan: a runtime that Flatpak considers unused. It can be removed.\n"
             "• Pinned: a runtime that Flatpak keeps even if nothing uses it. Flatpak pins by itself the runtimes you install explicitly."
         ),
+        "help_search_title": "Finding a row",
+        "help_search": "In the Dashboard, Update, Purge and Protection tabs, type part of a name to filter the list (Ctrl+F goes to the field, Esc clears it). In Purge and Update, the selection only covers the rows shown: a row hidden by the filter is never removed nor updated by “Purge selection” or “Update selected”.",
         "help_space_title": "Where to find space to recover",
         "help_space": "Automatic cleanups only remove orphans. A pinned runtime is never one of them, even if nothing uses it any more: an old graphics driver can stay for months. The Protection tab reports these pinned runtimes that seem unused. Unpin them if you no longer need them, then remove them in the Purge tab.",
         "help_dashboard": (
@@ -241,6 +246,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_pins": "Protection",
         "tab_config": "Configuration",
         "tab_help": "Aide",
+        # Recherche
+        "search_placeholder": "Filtrer par nom (Ctrl+F)",
+        "search_no_match": "Aucun nom ne correspond à cette recherche.",
         # Tailles
         "size_units": "o ko Mo Go To",
         "size_decimal": ",",
@@ -400,6 +408,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Orphelin : un runtime que Flatpak juge inutilisé. Il peut être supprimé.\n"
             "• Épinglé : un runtime que Flatpak garde même si rien ne l'utilise. Flatpak épingle de lui-même les runtimes que vous installez explicitement."
         ),
+        "help_search_title": "Retrouver une ligne",
+        "help_search": "Dans les onglets Tableau de bord, Mise à jour, Purge et Protection, tapez une partie d'un nom pour filtrer la liste (Ctrl+F va au champ, Échap l'efface). Dans Purge et Mise à jour, la sélection ne porte que sur les lignes affichées : une ligne masquée par le filtre n'est jamais supprimée par « Purger la sélection » ni mise à jour par « Mettre à jour la sélection ».",
         "help_space_title": "Où trouver de la place à récupérer",
         "help_space": "Les nettoyages automatiques ne suppriment que les orphelins. Un runtime épinglé n'en fait jamais partie, même si plus rien ne l'utilise : un ancien pilote graphique peut ainsi rester des mois. L'onglet Protection signale ces runtimes épinglés qui semblent inutilisés. Désépinglez-les si vous n'en avez plus besoin, puis supprimez-les dans l'onglet Purge.",
         "help_dashboard": (

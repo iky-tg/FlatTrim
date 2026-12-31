@@ -64,6 +64,10 @@ class FlatTrimApp(Gtk.Application):
         action = Gio.SimpleAction.new("show-tab", GLib.VariantType("s"))
         action.connect("activate", lambda _a, name: self.show_tab(name.unpack()))
         self.add_action(action)
+        search = Gio.SimpleAction.new("search", None)
+        search.connect("activate", lambda _a, _p: self._focus_search())
+        self.add_action(search)
+        self.set_accels_for_action("app.search", ["<Primary>f"])
 
     def show_tab(self, name: str) -> None:
         """Ouvre la fenêtre au premier plan sur l'onglet "update" ou "pins"."""
@@ -146,6 +150,14 @@ class FlatTrimApp(Gtk.Application):
             self.update_panel.refresh_update_count()
 
     # --------------------------------------------------------------- internes
+
+    def _focus_search(self) -> None:
+        """Ctrl+F : va au champ de recherche de l'onglet affiché, s'il en a un."""
+        if self.win is None:
+            return
+        page = self._notebook.get_nth_page(self._notebook.get_current_page())
+        if hasattr(page, "search"):
+            page.search.grab_focus()
 
     def _on_tab_switched(self, _notebook, page, _page_num) -> None:
         if page is self.update_panel and self.update_panel is not None:

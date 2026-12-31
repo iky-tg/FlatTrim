@@ -12,7 +12,7 @@ from gi.repository import GLib, Gtk  # noqa: E402
 
 from flattrim import config, distro, flatpak  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
-from flattrim.ui.widgets import make_log_view
+from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view
 
 
 class PurgePanel(Gtk.Box):
@@ -27,6 +27,7 @@ class PurgePanel(Gtk.Box):
 
         self._orphans: list[flatpak.Ref] = []
         self._checks: list[Gtk.CheckButton] = []
+        self._purging = False  # une purge à la fois, même si le filtre change
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         title = Gtk.Label()
@@ -46,8 +47,12 @@ class PurgePanel(Gtk.Box):
         explanation.set_line_wrap(True)
         self.pack_start(explanation, False, False, 0)
 
+        self.search = SearchEntry(self._on_search_changed)
+        self.pack_start(self.search, False, False, 0)
+
         self.listbox = Gtk.ListBox()
         self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+        filter_listbox(self.listbox, self.search)
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scrolled.add(self.listbox)
@@ -150,6 +155,7 @@ class PurgePanel(Gtk.Box):
         else:
             for orphan in self._orphans:
                 row = Gtk.ListBoxRow()
+                row.search_name = orphan.ref
                 hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 check = Gtk.CheckButton()
                 check.set_active((orphan.ref, orphan.installation) not in unchecked)
@@ -174,26 +180,28 @@ class PurgePanel(Gtk.Box):
         return False
 
     def _update_total(self) -> None:
-        total = 0
-        count = 0
-        for check, orphan in zip(self._checks, self._orphans):
-            if check.get_active():
-                total += orphan.size
-                count += 1
+        refs = self._selected_refs()
+        total = sum(orphan.size for orphan in refs)
         self.total_label.set_text(
-            tr("purge_selection", count=count, size=flatpak.human_size(total))
+            tr("purge_selection", count=len(refs), size=flatpak.human_size(total))
         )
-        self.purge_btn.set_sensitive(count > 0)
+        self.purge_btn.set_sensitive(bool(refs) and not self._purging)
+
+    def _on_search_changed(self) -> None:
+        self.listbox.invalidate_filter()
+        self._update_total()
 
     def _set_all(self, active: bool) -> None:
-        for check in self._checks:
-            check.set_active(active)
+        for check, orphan in zip(self._checks, self._orphans):
+            if self.search.matches(orphan.ref):
+                check.set_active(active)
 
     def _selected_refs(self) -> list[flatpak.Ref]:
+        """Lignes cochées et visibles : ne jamais supprimer une ligne masquée."""
         return [
             orphan
             for check, orphan in zip(self._checks, self._orphans)
-            if check.get_active()
+            if check.get_active() and self.search.matches(orphan.ref)
         ]
 
     def _on_purge_clicked(self, _btn: Gtk.Button) -> None:
@@ -214,6 +222,7 @@ class PurgePanel(Gtk.Box):
         if response != Gtk.ResponseType.OK:
             return
 
+        self._purging = True
         self.purge_btn.set_sensitive(False)
         self.refresh_btn.set_sensitive(False)
         self._log("")
@@ -227,7 +236,13 @@ class PurgePanel(Gtk.Box):
             GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
             ok = False
         GLib.idle_add(self._log, tr("purge_log_done" if ok else "purge_log_failed"))
-        GLib.idle_add(self.refresh_async)
+        GLib.idle_add(self._purge_finished)
+
+    def _purge_finished(self) -> bool:
+        self._purging = False
+        self._update_total()
+        self.refresh_async()
+        return False
 
     def _purge(self, refs: list[flatpak.Ref]) -> bool:
         """Supprime uniquement `refs`. Retourne False si une commande échoue."""

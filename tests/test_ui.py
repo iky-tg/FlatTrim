@@ -156,6 +156,69 @@ class PanelTests(unittest.TestCase):
         panel._render(flatpak.Usage(orphans=refs))
         self.assertEqual(panel._selected_refs(), [refs[1]])
 
+    def _shown(self, listbox):
+        return [r.search_name for r in listbox.get_children() if r.get_child_visible()]
+
+    def test_purge_never_touches_a_row_hidden_by_the_search(self):
+        refs = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
+                for n in ("a.b.Nvidia", "a.b.Mesa", "a.b.NvidiaOld")]
+        win = Gtk.Window()
+        self.addCleanup(win.destroy)
+        panel = purge.PurgePanel()
+        win.add(panel)
+        panel._render(flatpak.Usage(orphans=refs))
+        win.show_all()
+        panel.search.set_text("NVIDIA")
+        self.assertEqual(self._shown(panel.listbox), [refs[0].ref, refs[2].ref])
+        self.assertEqual(panel._selected_refs(), [refs[0], refs[2]])
+        self.assertIn("2 runtime", panel.total_label.get_text())
+        panel._set_all(False)
+        self.assertFalse(panel.purge_btn.get_sensitive())
+        panel._render(flatpak.Usage(orphans=refs))  # le filtre reste actif
+        self.assertEqual(self._shown(panel.listbox), [refs[0].ref, refs[2].ref])
+        panel.search.emit("stop-search")
+        self.assertEqual(panel._selected_refs(), [refs[1]])
+        self.assertTrue(panel.purge_btn.get_sensitive())
+        panel._purging = True
+        panel.search.set_text("mesa")
+        self.assertFalse(panel.purge_btn.get_sensitive())
+        panel._render(flatpak.Usage())  # « aucun orphelin » reste affiché
+        self.assertTrue(panel.listbox.get_children()[0].get_child_visible())
+
+    def test_update_never_touches_a_row_hidden_by_the_search(self):
+        panel = update.UpdatePanel()
+        panel._render_updates([("org.Gimp", "1", "2"), ("org.Vlc", "1", "2")])
+        panel.search.set_text("vlc")
+        self.assertEqual(panel._selected_refs(), ["org.Vlc"])
+        panel._set_all(False)
+        self.assertFalse(panel.update_selected_btn.get_sensitive())
+        panel.search.set_text("")
+        self.assertEqual(panel._selected_refs(), ["org.Gimp"])
+
+    def test_dashboard_search_keeps_only_matching_sections(self):
+        rts = [flatpak.Ref(f"org.gnome.Platform/x86_64/{v}", "org.gnome.Platform",
+                           "x86_64", v, 1, "runtime") for v in ("49", "50")]
+        app = flatpak.Ref("org.Vlc/x86_64/stable", "org.Vlc", "x86_64", "stable", 1, "app")
+        panel = dashboard.Dashboard()
+        usage = flatpak.Usage(runtimes=rts, apps=[app])
+
+        def shown():
+            return [[row[6] for row in section.iterchildren()] for section in panel.filtered]
+
+        panel._render(usage)
+        self.assertEqual(shown(), [[r.ref for r in rts], [app.ref]])
+        panel.search.set_text("Platform 50")
+        self.assertEqual(shown(), [[rts[1].ref]])
+        panel._render(usage)
+        self.assertEqual(shown(), [[rts[1].ref]])
+        self.assertFalse(panel.no_match.get_visible())
+        panel.search.set_text("nothing")
+        self.assertEqual(shown(), [])
+        self.assertTrue(panel.no_match.get_visible())
+        panel.search.set_text("")
+        self.assertEqual(len(shown()), 2)
+        self.assertFalse(panel.no_match.get_visible())
+
     def test_sdk_setting_is_used(self):
         cfg = config.Config()
         cfg.purge.keep_dev_tools = False

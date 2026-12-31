@@ -15,6 +15,7 @@ _URL = "https://github.com/iky-tg/FlatTrim"
 _SECTIONS = (
     ("help_words_title", "help_words"),
     ("help_space_title", "help_space"),
+    ("help_search_title", "help_search"),
     ("tab_dashboard", "help_dashboard"),
     ("tab_update", "help_update"),
     ("tab_purge", "help_purge"),

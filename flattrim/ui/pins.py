@@ -9,7 +9,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
 from flattrim import flatpak  # noqa: E402
-from flattrim.ui.widgets import make_log_view
+from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view
 from flattrim.i18n import tr
 
 
@@ -53,6 +53,9 @@ class PinsPanel(Gtk.Box):
         # (runtime, protection, étiquette « Utilisé par ») de chaque ligne
         self._usage_rows: list[tuple[flatpak.Ref, str, Gtk.Label]] = []
 
+        self.search = SearchEntry(lambda: self.listbox.invalidate_filter())
+        self.pack_start(self.search, False, False, 0)
+
         # Liste des runtimes avec bouton bascule
         frame = Gtk.Frame(label=tr("pins_frame_title"))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -63,6 +66,7 @@ class PinsPanel(Gtk.Box):
 
         self.listbox = Gtk.ListBox()
         self.listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+        filter_listbox(self.listbox, self.search)
         scrolled = Gtk.ScrolledWindow()
         scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
         scrolled.add(self.listbox)
@@ -145,6 +149,7 @@ class PinsPanel(Gtk.Box):
         else:
             for rt in runtimes:
                 row = Gtk.ListBoxRow()
+                row.search_name = rt.ref
                 hbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
 
                 state = protection.get((rt.ref, rt.installation), "")
