@@ -46,7 +46,7 @@ Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications`, `History` serializ
 
 Detection via `/etc/os-release`. Mint integration: read/write `com.linuxmint.updates show-flatpak-updates` and `auto-update-flatpaks` via `gsettings`.
 
-`mint_purge_schedule()` detects when mintupdate runs `flatpak uninstall --unused -y`: at each login (`"login"`, in `/usr/bin/mintupdate-launcher`), or every day since mintupdate 7.1.6 (`"daily"`, in `session_automatic_upgrades.py`). `mint_purge_active()` also reads the settings: the daily purge only runs if Flatpaks or Cinnamon spices are updated automatically. Orphans can therefore disappear without FlatTrim.
+`mint_purge_schedule()` detects when mintupdate runs `flatpak uninstall --unused -y`: at each login (`"login"`, in `/usr/bin/mintupdate-launcher`), or every day since mintupdate 7.1.5 (`"daily"`, in `session_automatic_upgrades.py`). `mint_purge_active()` also reads the settings: the daily purge only runs if Flatpaks or Cinnamon spices are updated automatically. Orphans can therefore disappear without FlatTrim.
 
 `mintupdate.restart()` stops mintupdate and starts `mintUpdate.py` directly: the launcher would purge first. It refuses if mintupdate is working (session inhibitor, aptkit transaction or `flatpak-update-worker`).
 

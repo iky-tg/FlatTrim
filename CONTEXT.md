@@ -6,11 +6,11 @@
 
 ## In one sentence
 
-**FlatTrim** is a GTK3 desktop application (Python + PyGObject) for Linux that centralizes Flatpak package management: dashboard, update, safe purge, runtime protection, built-in help. Its goal: **understand and protect your Flatpaks**. Linux Mint already removes orphans; FlatTrim brings the rest, above all spotting pinned but unused runtimes.
+**FlatTrim** is a GTK3 desktop application (Python + PyGObject) for Linux that centralizes Flatpak package management: dashboard, update (by hand or automatic), safe purge, forgotten data, runtime protection, history, notifications, built-in help. Its goal: **understand and protect your Flatpaks**. Linux Mint already removes orphans (at login or every day, depending on the mintupdate version); FlatTrim brings the rest, above all spotting pinned but unused runtimes.
 
 ## Project status
 
-**MVP complete and functional.** All features from the initial spec are implemented, tested locally, and the GitHub Actions CI is green.
+**Published and usable.** Version 1.0.0 covers the initial spec. Added since on `main`: notifications, search by name, history, "Used by" column, forgotten data, notes and protection levels, result and date of automatic updates. The GitHub Actions CI runs the tests and builds the `.deb` on every pull request.
 
 ## Tech stack
 
@@ -48,6 +48,7 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 4. **SDK protected by default**: runtimes whose ID ends with `.Sdk` are never proposed for purge (they are development tools).
 5. **Auth cancellations**: intercepted by `_is_auth_cancelled()` in `flatpak.py` and treated as non-events (raises `AuthCancelled`, handled silently in the UI).
 6. **Forgotten data**: it may be irreplaceable. Nothing is checked in advance, folders only go to the trash (never deleted, even if the trash is unavailable), and if `flatpak list` fails nothing is listed.
+7. **Living with mintupdate**: both run the same `flatpak update`, and `pin` and `mask` apply to both. The Configuration box writes two Mint settings (display and automatic install). The README recommends a single automatic update at a time.
 
 ## To be tested (ongoing)
 
@@ -60,10 +61,8 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 
 ## Ideas for later (unplanned)
 
-- **Double-click on a row** in the dashboard: show a details window for a runtime (size, dependencies, apps using it).
 - **Multi-distro support** to disable Flatpak updates in GNOME Software / KDE Discover (Ubuntu, Fedora, etc.).
 - **Unit tests** for `_is_auth_cancelled`.
-- **Full i18n** (English/French) with a language selector in Configuration.
 
 ## Adding a new translated string
 
@@ -78,7 +77,11 @@ When you add a new UI string, follow these 3 steps:
 If a key is missing in one language, `tr()` returns the key itself (visible bug).
 If a string is hardcoded, it will appear in the language it was written in, regardless of the user's language.
 
-**Check before committing**: `python3 -m flattrim.i18n` (the module has a `__main__` that lists missing keys — to be added later).
+**Check before committing**: `python3 -m flattrim.i18n` (lists missing keys; CI runs it too).
+
+## Keeping the documentation up to date
+
+A pull request that changes what the user sees also updates, in English and French: the README, this file, `docs/architecture` and the Help tab (`help_*` in `i18n.py`). The screenshots in `docs/screenshots/` use example data, never data from a real computer; redo them before each version.
 
 ## Publishing a version
 

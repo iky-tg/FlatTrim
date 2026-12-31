@@ -1,6 +1,6 @@
 # Architecture de FlatTrim
 
-> 🌐 **Langue / Language** : [English](docs/architecture.md) | Français
+> 🌐 **Langue / Language** : [English](architecture.md) | Français
 
 
 Ce document décrit l'architecture technique, les modules, les flux de données et les décisions de conception. Pour un résumé rapide, voir [`CONTEXT.md`](../CONTEXT.md) à la racine.
@@ -49,7 +49,7 @@ Dataclasses `Config`, `AutoUpdate`, `Purge`, `Notifications`, `History` sériali
 
 Détection via `/etc/os-release`. Intégration Mint : lecture/écriture de `com.linuxmint.updates show-flatpak-updates` et `auto-update-flatpaks` via `gsettings`.
 
-`mint_purge_schedule()` détecte quand mintupdate lance `flatpak uninstall --unused -y` : à chaque ouverture de session (`"login"`, dans `/usr/bin/mintupdate-launcher`), ou chaque jour depuis mintupdate 7.1.6 (`"daily"`, dans `session_automatic_upgrades.py`). `mint_purge_active()` lit aussi les réglages : la purge quotidienne n'a lieu que si les Flatpak ou les extensions Cinnamon sont mis à jour automatiquement. Un orphelin peut donc disparaître sans FlatTrim.
+`mint_purge_schedule()` détecte quand mintupdate lance `flatpak uninstall --unused -y` : à chaque ouverture de session (`"login"`, dans `/usr/bin/mintupdate-launcher`), ou chaque jour depuis mintupdate 7.1.5 (`"daily"`, dans `session_automatic_upgrades.py`). `mint_purge_active()` lit aussi les réglages : la purge quotidienne n'a lieu que si les Flatpak ou les extensions Cinnamon sont mis à jour automatiquement. Un orphelin peut donc disparaître sans FlatTrim.
 
 `mintupdate.restart()` arrête mintupdate et lance directement `mintUpdate.py` : le lanceur ferait d'abord la purge. Il refuse si mintupdate travaille (inhibiteur de session, transaction aptkit ou `flatpak-update-worker`).
 
