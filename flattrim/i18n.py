@@ -66,7 +66,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "dash_used_by": "Used by",
         "dash_used_by_searching": "Searching…",
         "dash_used_by_none": "No application",
-        "dash_used_by_dev_tool": "Development tool",
+        "dash_used_by_dev_tool": "No application (used to build apps)",
         "dash_used_by_unknown": "Unknown (error)",
         # Onglet Mise à jour
         "upd_title": "Flatpak updates",
@@ -314,7 +314,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "dash_used_by": "Utilisé par",
         "dash_used_by_searching": "Recherche…",
         "dash_used_by_none": "Aucune application",
-        "dash_used_by_dev_tool": "Outil de développement",
+        "dash_used_by_dev_tool": "Aucune application (sert à compiler)",
         "dash_used_by_unknown": "Inconnu (erreur)",
         # Onglet Mise à jour
         "upd_title": "Mise à jour des flatpaks",
