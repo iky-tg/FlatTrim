@@ -138,7 +138,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         # Onglet Protection
         "pins_title": "Runtime protection",
         "pins_refresh": "⟳ Refresh",
-        "pins_explanation": "A protected package (🔒) will never be proposed for purge and will no longer receive automatic updates. Use this for packages that are not detected as used by FlatTrim but are necessary for applications installed outside Flatpak (e.g. via APT).",
+        "pins_explanation": "A pinned runtime (🔒) is never offered for purge. If you pin it here, it is no longer updated either. If its row says “never purged, still updated”, it is only pinned in Flatpak and still receives its updates. Pin the runtimes that are not detected as used by FlatTrim but are necessary for applications installed outside Flatpak (e.g. via APT).",
         "pins_frame_title": "Installed runtimes",
         "pins_no_runtimes": "No runtime installed.",
         "pins_btn_pin": "📌 Pin",
@@ -424,7 +424,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         # Onglet Protection
         "pins_title": "Protection des runtimes",
         "pins_refresh": "⟳ Rafraîchir",
-        "pins_explanation": "Un paquet protégé (🔒) ne sera jamais proposé à la purge et ne recevra plus de mises à jour automatiques. Utilisez ceci pour les paquets qui ne sont pas détectés comme utilisés par FlatTrim mais qui sont nécessaires à des applications installées hors Flatpak (par exemple via APT).",
+        "pins_explanation": "Un runtime épinglé (🔒) n'est jamais proposé à la purge. Si vous l'épinglez ici, il n'est plus mis à jour non plus. Si sa ligne indique « jamais purgé, mais mis à jour », il est seulement épinglé dans Flatpak et reçoit toujours ses mises à jour. Épinglez les runtimes qui ne sont pas détectés comme utilisés par FlatTrim mais qui sont nécessaires à des applications installées hors Flatpak (par exemple via APT).",
         "pins_frame_title": "Runtimes installés",
         "pins_no_runtimes": "Aucun runtime installé.",
         "pins_btn_pin": "📌 Épingler",
