@@ -124,6 +124,7 @@ Nothing is automatic until you ask for it. To turn it on, check **"Enable automa
 - **What is updated**: all Flatpak apps and runtimes, except the runtimes set to "never purged nor updated".
 - **FlatTrim can stay closed**: systemd, already part of your system, starts the update. You need to be logged in.
 - **Computer off, asleep or logged out at the chosen hour**: the missed update runs the next time you log in or when the computer wakes up. If your computer is off at night, choose an hour when you use it.
+- **No network yet**, for example if the Wi-Fi is not connected: the update waits for it. If you log out before that, it is put off to the next date.
 - **Next date**: it is shown below the settings, for example "Next update: Monday, January 4 at 12:00".
 - **After a pause**: if you check the box again and a date went by in the meantime, the missed update may start right away.
 - **Result**: check "Tell me when an update ends, with its result" to get a notification when something changed or failed. The **History** tab keeps a record too.

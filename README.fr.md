@@ -126,6 +126,7 @@ Rien n'est automatique tant que vous ne l'avez pas demandé. Pour l'activer, coc
 - **Ce qui est mis à jour** : toutes les applications et tous les runtimes Flatpak, sauf les runtimes « jamais purgé ni mis à jour ».
 - **FlatTrim peut rester fermé** : c'est systemd, déjà présent dans votre système, qui lance la mise à jour. Votre session doit être ouverte.
 - **Ordinateur éteint, en veille ou session fermée à l'heure choisie** : la mise à jour est rattrapée à la prochaine ouverture de session ou à la sortie de veille. Si votre ordinateur est éteint la nuit, choisissez plutôt une heure où vous l'utilisez.
+- **Pas encore de réseau**, par exemple si le Wi-Fi n'est pas connecté : la mise à jour attend qu'il arrive. Si vous fermez la session avant, elle est reportée à la prochaine date.
 - **Prochaine date** : elle est affichée sous les réglages, par exemple « Prochaine mise à jour : lundi 4 janvier à 12 h ».
 - **Après une pause** : si vous recochez la case alors qu'une date est passée entre-temps, la mise à jour manquée peut démarrer tout de suite.
 - **Résultat** : cochez « Me prévenir à la fin d'une mise à jour, avec son résultat » pour recevoir une notification quand quelque chose a changé ou échoué. L'onglet **Historique** en garde aussi la trace.
