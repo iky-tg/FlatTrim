@@ -74,6 +74,10 @@ Génère `flattrim-update.service` et `flattrim-update.timer` dans `~/.config/sy
 
 `find()` liste les dossiers de `~/.var/app` dont le nom ne correspond à aucune ref installée, toutes installations confondues. Les liens symboliques sont ignorés : flatpak en laisse un quand une application est renommée. Les tailles sont la place occupée sur le disque. La date de désinstallation vient de l'historique, si elle est connue. `trash()` revérifie que l'application n'est pas installée, puis utilise la corbeille (Gio), sans jamais se rabattre sur une suppression.
 
+### `notes.py`
+
+Notes sur les runtimes épinglés, dans `~/.config/flattrim/notes.yaml`, une par installation et par ref. Elles ne sont pas dans `flattrim.yaml`, que l'onglet Configuration réécrit en entier. Désépingler masque une note sans l'effacer.
+
 ## Couche interface
 
 Chaque onglet est une sous-classe de `Gtk.Box` :
@@ -147,7 +151,7 @@ La CI actuelle (`ci.yaml`) fait un **smoke test** : elle vérifie que chaque mod
 
 Elle exécute aussi `python3 -m flattrim.i18n` pour vérifier que les dictionnaires de traduction EN et FR ont le même ensemble de clés.
 
-Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand), `test_history.py` (ce qui est gardé), `test_leftovers.py` (données oubliées, dans un dossier personnel temporaire) et `test_ui.py` (onglets, nécessite un affichage) :
+Les tests unitaires sont dans `tests/` : `test_flatpak.py` (couche métier, avec des sorties flatpak enregistrées), `test_config.py` (fichier de configuration), `test_notify.py` (ce qui est signalé et quand), `test_history.py` (ce qui est gardé), `test_leftovers.py` (données oubliées, dans un dossier personnel temporaire), `test_notes.py` (fichier des notes) et `test_ui.py` (onglets, nécessite un affichage) :
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

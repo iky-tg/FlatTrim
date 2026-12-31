@@ -71,6 +71,10 @@ Generates `flattrim-update.service` and `flattrim-update.timer` in `~/.config/sy
 
 `find()` lists the folders of `~/.var/app` whose name matches no installed ref, in any installation. Symbolic links are skipped: flatpak leaves one when an app is renamed. Sizes are the space used on disk. The uninstall date comes from the history, when known. `trash()` checks again that the app is not installed, then uses the trash (Gio); there is no fallback to deletion.
 
+### `notes.py`
+
+Notes on pinned runtimes, in `~/.config/flattrim/notes.yaml`, one per installation and ref. They are not in `flattrim.yaml` because the Configuration tab rewrites that file as a whole. Unpinning hides a note without deleting it.
+
 ## UI layer
 
 Each tab is a subclass of `Gtk.Box`:
@@ -140,7 +144,7 @@ The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python m
 
 It also runs `python3 -m flattrim.i18n` to verify that the EN and FR translation dictionaries have the same set of keys.
 
-Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when), `test_history.py` (what is kept), `test_leftovers.py` (forgotten data, in a temporary home) and `test_ui.py` (panels, needs a display):
+Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when), `test_history.py` (what is kept), `test_leftovers.py` (forgotten data, in a temporary home), `test_notes.py` (notes file) and `test_ui.py` (panels, needs a display):
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

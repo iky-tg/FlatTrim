@@ -47,6 +47,7 @@ jobs:
           python3 -c "import flattrim.notify; print('flattrim.notify OK')"
           python3 -c "import flattrim.history; print('flattrim.history OK')"
           python3 -c "import flattrim.leftovers; print('flattrim.leftovers OK')"
+          python3 -c "import flattrim.notes; print('flattrim.notes OK')"
           python3 -c "import flattrim.launcher; print('flattrim.launcher OK')"
           python3 -c "import flattrim.timer; print('flattrim.timer OK')"
           python3 -c "import flattrim.ui.app; print('flattrim.ui.app OK')"

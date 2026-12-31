@@ -138,6 +138,50 @@ class PanelTests(unittest.TestCase):
         labels = [w.get_text() for w in hbox.get_children() if isinstance(w, Gtk.Label)]
         self.assertIn(i18n.tr("pins_purge_only"), labels)
 
+    def test_note_on_a_pinned_runtime(self):
+        rts = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
+               for n in ("a.Sdk", "a.Free")]
+        states = {(rts[0].ref, "system"): "full"}
+
+        def note_widgets(panel, index):
+            hbox = panel.listbox.get_children()[index].get_child()
+            names = next(w for w in hbox.get_children() if isinstance(w, Gtk.Box))
+            buttons = [w for w in hbox.get_children() if type(w) is Gtk.Button]
+            return buttons, names.get_children()[2:]
+
+        panel = pins.PinsPanel()
+        panel._render(states, rts)
+        self.assertEqual(note_widgets(panel, 1), ([], []))
+        (button,), (label,) = note_widgets(panel, 0)
+        self.assertFalse(label.get_visible())
+
+        def edit(text):
+            button.clicked()
+            entry = panel.note_popover.get_child().get_children()[0]
+            entry.set_text(text)
+            entry.activate()
+            return entry
+
+        edit(" pour <Errands> & co ")
+        self.assertEqual(label.get_text(), "📝 pour <Errands> & co")
+        self.assertTrue(label.get_visible())
+        self.assertEqual(button.get_label(), i18n.tr("pins_note_edit"))
+        panel.search.set_text("errands")
+        self.assertEqual([r.get_child_visible() for r in panel.listbox.get_children()],
+                         [True, False])
+        # Masquée une fois désépinglé, retrouvée si on épingle de nouveau
+        panel._render({}, rts)
+        self.assertEqual(note_widgets(panel, 0), ([], []))
+        panel._render(states, rts)
+        (button,), (label,) = note_widgets(panel, 0)
+        self.assertEqual(label.get_text(), "📝 pour <Errands> & co")
+        with mock.patch.object(pins.notes, "save", side_effect=OSError("disk full")):
+            edit("autre")
+        self.assertEqual(label.get_text(), "📝 pour <Errands> & co")
+        edit("")
+        self.assertFalse(label.get_visible())
+        self.assertEqual(pins.notes.load(), {})
+
     def test_usage_is_shown_and_unused_pins_are_reported(self):
         states = {"a.Used": "purge", "a.Idle": "purge", "a.Chosen": "full",
                   "a.Sdk": "purge", "a.Free": ""}

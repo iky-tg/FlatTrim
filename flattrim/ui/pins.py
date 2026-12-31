@@ -8,7 +8,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
 
-from flattrim import flatpak  # noqa: E402
+from flattrim import flatpak, notes  # noqa: E402
 from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view, summarize_apps
 from flattrim.i18n import tr
 
@@ -52,6 +52,8 @@ class PinsPanel(Gtk.Box):
 
         # (runtime, protection, étiquette « Utilisé par ») de chaque ligne
         self._usage_rows: list[tuple[flatpak.Ref, str, Gtk.Label]] = []
+
+        self.note_popover: Gtk.Popover | None = None  # dernière saisie ouverte
 
         self.search = SearchEntry(lambda: self.listbox.invalidate_filter())
         self.pack_start(self.search, False, False, 0)
@@ -138,6 +140,11 @@ class PinsPanel(Gtk.Box):
         for child in self.listbox.get_children():
             self.listbox.remove(child)
         self._usage_rows.clear()
+        try:
+            saved_notes = notes.load()
+        except OSError as e:
+            saved_notes = {}
+            self._log(tr("cfg_flash_error", error=str(e)))
 
         if not runtimes:
             row = Gtk.ListBoxRow()
@@ -180,6 +187,11 @@ class PinsPanel(Gtk.Box):
 
                 hbox.pack_start(names, True, True, 0)
                 hbox.pack_end(size_lbl, False, False, 0)
+                if is_pinned:
+                    note_btn, note_lbl = self._make_note(
+                        row, rt, saved_notes.get(notes.key(rt), ""))
+                    names.pack_start(note_lbl, False, False, 0)
+                    hbox.pack_end(note_btn, False, False, 0)
                 if state == "purge":
                     note = Gtk.Label()
                     note.set_markup(
@@ -192,6 +204,57 @@ class PinsPanel(Gtk.Box):
         self.listbox.show_all()
         self.refresh_btn.set_sensitive(True)
         return False
+
+    def _make_note(self, row: Gtk.ListBoxRow, rt: flatpak.Ref,
+                   text: str) -> tuple[Gtk.Button, Gtk.Label]:
+        """Bouton et étiquette de la note d'un runtime protégé."""
+        button = Gtk.Button()
+        button.set_valign(Gtk.Align.CENTER)
+        label = Gtk.Label()
+        label.set_xalign(0)
+        label.set_line_wrap(True)
+        label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        label.set_no_show_all(True)
+
+        def show(note: str) -> None:
+            label.set_text(f"📝 {note}")
+            label.set_visible(bool(note))
+            button.note = note
+            button.set_label(tr("pins_note_edit" if note else "pins_note_add"))
+            # La recherche porte aussi sur la note
+            row.search_name = f"{rt.ref} {note}"
+            row.changed()
+
+        show(text)
+        button.set_tooltip_text(tr("pins_note_tooltip"))
+        button.connect("clicked", self._on_edit_note, rt, show)
+        return button, label
+
+    def _on_edit_note(self, button: Gtk.Button, rt: flatpak.Ref, show) -> None:
+        """Ouvre la saisie de la note. Entrée enregistre, Échap abandonne."""
+        popover = self.note_popover = Gtk.Popover(relative_to=button)
+        entry = Gtk.Entry(text=button.note, width_chars=36, max_length=200)
+        entry.set_placeholder_text(tr("pins_note_placeholder"))
+        save_btn = Gtk.Button(label=tr("pins_note_save"))
+
+        def on_save(_widget) -> None:
+            try:
+                show(notes.save(rt, entry.get_text()))
+            except OSError as e:
+                self._log(tr("cfg_flash_error", error=str(e)))
+                return
+            popover.popdown()
+
+        entry.connect("activate", on_save)
+        save_btn.connect("clicked", on_save)
+        popover.connect("closed", lambda p: GLib.idle_add(p.destroy))
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, border_width=8)
+        box.pack_start(entry, True, True, 0)
+        box.pack_start(save_btn, False, False, 0)
+        box.show_all()
+        popover.add(box)
+        popover.popup()
+        entry.grab_focus()
 
     def _update_toggle_label(self, toggle: Gtk.ToggleButton, is_pinned: bool) -> None:
         if is_pinned:

@@ -36,6 +36,7 @@ The project was first attempted in **Go + gotk3**, but that library is poorly ma
 - `flattrim/notify.py` — daily check (`run.py --check`) and desktop notifications.
 - `flattrim/history.py` — operation history, copied from `flatpak history` into SQLite (`~/.local/state/flattrim/history.db`).
 - `flattrim/leftovers.py` — folders of `~/.var/app` left by uninstalled apps.
+- `flattrim/notes.py` — notes on pinned runtimes (`~/.config/flattrim/notes.yaml`).
 - `flattrim/ui/*.py` — GTK3 interface (one class per tab).
 
 ## Key design decisions
