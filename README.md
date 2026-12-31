@@ -18,7 +18,7 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 
 - **Understand**: see which apps use each runtime, and what was removed recently, by any tool.
 - **Protect**: pin a runtime that the system would remove without asking, such as an SDK.
-- **Recover space**: spot pinned runtimes that seem unused, such as an old graphics driver. The automatic cleanup never touches them.
+- **Recover space**: spot pinned runtimes that seem unused, such as an old graphics driver. The automatic cleanup never touches them. Find the data left by uninstalled apps too.
 - **Choose**: decide what to update and what to remove, row by row.
 
 ## Screenshots
@@ -48,8 +48,9 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 - **Dashboard**: hierarchical list of apps and runtimes with size and version. A "Used by" column shows which apps need each runtime or extension. Orphan runtimes are highlighted in red. Double-click on a row to see `flatpak info` details.
 - **Update**: "Check for updates" button, list with checkboxes, "Update selected" button, "Update all" button, and "Refresh metadata" button (`flatpak update --appstream`). Real-time log.
 - **Safe purge**: list of orphan runtimes with checkboxes. The list is the one Flatpak itself considers unused, and only the checked rows are removed. The tab also lists recent removals made by any tool.
+- **Forgotten data**: lists the folders that uninstalled apps left in `~/.var/app`, with their size and the date of their last change. Nothing is checked in advance, and the checked folders go to the trash: you can restore them.
 - **Protection**: protect runtimes with `flatpak pin` (never purged) and `flatpak mask` (never updated). The tab shows which apps use each runtime and reports pinned runtimes that seem unused. Useful for packages needed by apps installed outside Flatpak (e.g. via APT).
-- **Search**: filter by name in these four tabs and in the history (Ctrl+F). Rows hidden by the filter are not part of the selection.
+- **Search**: filter by name in these five tabs and in the history (Ctrl+F). Rows hidden by the filter are not part of the selection.
 - **History**: a tab keeps installs, updates and removals made by any tool, even after the system log has forgotten them, with the space freed when it is known. It can also be recorded once a day when the window is closed (in Configuration).
 - **Automation**: generates a systemd user timer to update Flatpak at your chosen frequency (daily, weekly, monthly).
 - **Notifications**: once a day, even when the window is closed, tells you when a pinned runtime seems unused or when updates are available. A click opens the right tab. Enable them in Configuration.
@@ -97,10 +98,11 @@ To install the launcher in the menu: open the **Configuration** tab and check **
 1. **Dashboard**: click "Refresh" to scan your Flatpaks. Double-click a row for details.
 2. **Update**: click "Check for updates", select the ones you want, then "Update selected" (or "Update all"). Use "Refresh metadata" if no updates are detected.
 3. **Purge**: check the orphans to remove, then click "Purge selection". You can verify the total first.
-4. **Protection**: see which apps use each runtime, and protect or unprotect it.
-5. **History**: look up what was installed, updated or removed, and when.
-6. **Configuration**: enable the systemd timer for automatic updates, install launchers, adjust purge preferences, change the interface language (Auto / Français / English — restart required).
-7. **Help**: find these explanations inside the application.
+4. **Data**: look at what uninstalled apps left behind, and move what you no longer need to the trash.
+5. **Protection**: see which apps use each runtime, and protect or unprotect it.
+6. **History**: look up what was installed, updated or removed, and when.
+7. **Configuration**: enable the systemd timer for automatic updates, install launchers, adjust purge preferences, change the interface language (Auto / Français / English — restart required).
+8. **Help**: find these explanations inside the application.
 
 ## Project structure
 
@@ -112,6 +114,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │   ├── mintupdate.py    # Mint Update Manager restart
     │   ├── notify.py        # Daily check and notifications
     │   ├── history.py       # Operation history (SQLite)
+    │   ├── leftovers.py     # Data left by uninstalled apps
     │   ├── launcher.py      # .desktop file creation
     │   ├── timer.py         # systemd timer
     │   └── ui/
@@ -119,6 +122,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │       ├── dashboard.py # Dashboard tab
     │       ├── update.py    # Update tab
     │       ├── purge.py     # Purge tab
+    │       ├── leftovers.py # Data tab
     │       ├── pins.py      # Protection tab
     │       ├── history.py   # History tab
     │       ├── config_panel.py # Configuration tab

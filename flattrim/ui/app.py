@@ -1,4 +1,4 @@
-"""Fenêtre principale de FlatTrim : Notebook avec 7 onglets."""
+"""Fenêtre principale de FlatTrim : Notebook avec 8 onglets."""
 from __future__ import annotations
 
 import gi
@@ -10,6 +10,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 from flattrim.ui.dashboard import Dashboard  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 from flattrim.ui.purge import PurgePanel  # noqa: E402
+from flattrim.ui.leftovers import LeftoversPanel  # noqa: E402
 from flattrim.ui.pins import PinsPanel  # noqa: E402
 from flattrim.ui.history import HistoryPanel  # noqa: E402
 from flattrim.ui.update import UpdatePanel  # noqa: E402
@@ -54,6 +55,7 @@ class FlatTrimApp(Gtk.Application):
         self.win: Gtk.ApplicationWindow | None = None
         self.dashboard: Dashboard | None = None
         self.purge: PurgePanel | None = None
+        self.leftovers: LeftoversPanel | None = None
         self.pins: PinsPanel | None = None
         self.history: HistoryPanel | None = None
         self.update_panel: UpdatePanel | None = None
@@ -123,9 +125,12 @@ class FlatTrimApp(Gtk.Application):
         self.update_panel = UpdatePanel(on_count_changed=self._on_update_count_changed)
         notebook.append_page(self.update_panel, tab_box)
 
-        # Onglets 3-7
+        # Onglets 3-8
         self.purge = PurgePanel()
         notebook.append_page(self.purge, Gtk.Label(label=tr("tab_purge")))
+
+        self.leftovers = LeftoversPanel()
+        notebook.append_page(self.leftovers, Gtk.Label(label=tr("tab_data")))
 
         self.pins = PinsPanel()
         notebook.append_page(self.pins, Gtk.Label(label=tr("tab_pins")))
@@ -171,6 +176,8 @@ class FlatTrimApp(Gtk.Application):
             self.update_panel.refresh_update_count()
         elif page is self.history and self.history is not None:
             self.history.refresh_async()
+        elif page is self.leftovers and self.leftovers is not None:
+            self.leftovers.refresh_async()
 
     def _on_purge_pref_changed(self) -> None:
         """Le réglage des SDK change la liste des orphelins."""

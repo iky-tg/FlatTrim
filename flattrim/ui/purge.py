@@ -264,7 +264,7 @@ class PurgePanel(Gtk.Box):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
-                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+                env=flatpak.ENV,
             )
             assert proc.stdout is not None
             for line in proc.stdout:

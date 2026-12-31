@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from datetime import datetime
+from pathlib import Path
 from unittest import mock
 
 import gi
@@ -10,9 +11,10 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import config, flatpak, history, i18n  # noqa: E402
+from flattrim import config, flatpak, history, i18n, leftovers  # noqa: E402
 from flattrim.ui import config_panel, dashboard, help, pins, purge, update  # noqa: E402
 from flattrim.ui import history as history_ui  # noqa: E402
+from flattrim.ui import leftovers as leftovers_ui  # noqa: E402
 
 
 def run_pending():
@@ -229,6 +231,44 @@ class PanelTests(unittest.TestCase):
         self.assertFalse(panel.purge_btn.get_sensitive())
         panel._render(flatpak.Usage())  # « aucun orphelin » reste affiché
         self.assertTrue(panel.listbox.get_children()[0].get_child_visible())
+
+    def test_leftovers_need_a_visible_check_and_a_confirmation(self):
+        items = [leftovers.Leftover(n, Path("/nowhere") / n, 1000, datetime(2026, 12, 1))
+                 for n in ("org.a.Game", "org.a.Mail", "org.b.Game")]
+        panel = leftovers_ui.LeftoversPanel()
+        panel._render(items)
+        self.assertEqual(panel._selected(), [])  # rien n'est coché d'avance
+        self.assertFalse(panel.trash_btn.get_sensitive())
+        panel._checks[0].set_active(True)
+        panel._checks[1].set_active(True)
+        panel.search.set_text("game")
+        self.assertEqual(panel._selected(), [items[0]])
+        self.assertIn("1 of 2", panel.total_label.get_text())
+        with mock.patch.object(leftovers_ui.threading, "Thread") as thread:
+            with mock.patch.object(panel, "_confirm", return_value=False):
+                panel.trash_btn.clicked()
+            thread.assert_not_called()
+            with mock.patch.object(panel, "_confirm", return_value=True):
+                panel.trash_btn.clicked()
+            self.assertEqual(thread.call_args.kwargs["args"], ([items[0]],))
+            self.assertFalse(panel.trash_btn.get_sensitive())
+            with mock.patch.object(leftovers, "trash",
+                                   return_value=[(items[0], RuntimeError("full"))]):
+                panel._worker_trash([items[0]])
+                run_pending()
+        self.assertIn("full", panel.status_label.get_text())
+        panel._render(items)  # les autres choix sont gardés
+        panel.search.set_text("")
+        self.assertEqual(panel._selected(), items[:2])
+
+    def test_leftovers_error_is_not_nothing_found(self):
+        panel = leftovers_ui.LeftoversPanel()
+        with mock.patch.object(leftovers, "find", side_effect=RuntimeError("<boom>")):
+            panel._worker_refresh()
+            run_pending()
+        label = panel.listbox.get_children()[0].get_child()
+        self.assertIn("<boom>", label.get_text())
+        self.assertTrue(panel.refresh_btn.get_sensitive())
 
     def test_update_never_touches_a_row_hidden_by_the_search(self):
         panel = update.UpdatePanel()

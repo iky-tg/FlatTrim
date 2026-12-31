@@ -212,7 +212,7 @@ class Dashboard(Gtk.Box):
             proc = subprocess.run(
                 ["flatpak", "info", ref],
                 capture_output=True, text=True,
-                env={"LC_ALL": "C.UTF-8", "LANG": "C.UTF-8", "PATH": "/usr/bin:/bin"},
+                env=flatpak.ENV,
             )
             info_text = proc.stdout or proc.stderr or ""
         except Exception as e:  # noqa: BLE001

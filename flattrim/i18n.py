@@ -30,6 +30,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_dashboard": "Dashboard",
         "tab_update": "Update",
         "tab_purge": "Purge",
+        "tab_data": "Data",
         "tab_pins": "Protection",
         "tab_history": "History",
         "tab_config": "Configuration",
@@ -115,6 +116,25 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "purge_removals_since": "The available history starts on {date}.",
         "purge_removals_unavailable": "The Flatpak history cannot be read on this system.",
         "purge_removals_date": "%Y-%m-%d %H:%M",
+        # Onglet Données
+        "data_title": "Data left by uninstalled apps",
+        "data_explanation": "Uninstalling an app usually keeps its settings and files, in ~/.var/app. These folders belong to no installed app. They may hold documents, saved games or accounts: open a folder to check before removing it. An app that you build or run without installing it can also appear here.",
+        "data_searching": "Searching…",
+        "data_none": "No forgotten data: every folder belongs to an installed app.",
+        "data_error": "The folders could not be checked: {error}",
+        "data_modified": "last changed on {date}",
+        "data_removed": "uninstalled on {date}",
+        "data_date": "%Y-%m-%d",
+        "data_open": "Open folder",
+        "data_trash": "Move to trash",
+        "data_cancel": "Cancel",
+        "data_selection": "Selection : {count} of {total} folder(s) — {size} of {total_size}",
+        "data_confirm_title": "Move {count} folder(s) to the trash? ({size})",
+        "data_confirm_more": "and {count} more",
+        "data_confirm_text": "The settings and files of these apps will leave their place. You can restore them until you empty the trash.",
+        "data_trashed": "{count} folder(s) moved to the trash. The space will be freed when you empty it.",
+        "data_skipped": "Kept, the app is installed again: {name}",
+        "data_trash_failed": "Kept, could not be moved to the trash: {name} ({error})",
         # Onglet Protection
         "pins_title": "Runtime protection",
         "pins_refresh": "⟳ Refresh",
@@ -225,9 +245,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Pinned: a runtime that Flatpak keeps even if nothing uses it. Flatpak pins by itself the runtimes you install explicitly."
         ),
         "help_search_title": "Finding a row",
-        "help_search": "In the Dashboard, Update, Purge, Protection and History tabs, type part of a name to filter the list (Ctrl+F goes to the field, Esc clears it). In Purge and Update, the selection only covers the rows shown: a row hidden by the filter is never removed nor updated by “Purge selection” or “Update selected”.",
+        "help_search": "In the Dashboard, Update, Purge, Data, Protection and History tabs, type part of a name to filter the list (Ctrl+F goes to the field, Esc clears it). In Purge, Data and Update, the selection only covers the rows shown: a row hidden by the filter is never removed, moved to the trash or updated.",
         "help_space_title": "Where to find space to recover",
-        "help_space": "Automatic cleanups only remove orphans. A pinned runtime is never one of them, even if nothing uses it any more: an old graphics driver can stay for months. The Protection tab reports these pinned runtimes that seem unused. Unpin them if you no longer need them, then remove them in the Purge tab.",
+        "help_space": "Automatic cleanups only remove orphans. A pinned runtime is never one of them, even if nothing uses it any more: an old graphics driver can stay for months. The Protection tab reports these pinned runtimes that seem unused. Unpin them if you no longer need them, then remove them in the Purge tab. Uninstalled apps also leave their data behind: the Data tab lists it.",
         "help_dashboard": (
             "• Lists your apps and runtimes, with their size and version. Orphans are shown in red.\n"
             "• “Used by” shows which apps need each runtime or extension. Hover over a row to see them all.\n"
@@ -240,6 +260,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_purge": (
             "• Lists the orphans. Only the checked rows are removed, after confirmation.\n"
             "• “Recent removals” shows what was removed and when, by any tool."
+        ),
+        "help_data": (
+            "• Lists the folders left by apps that are no longer installed, with the space they take. It is not the apps themselves but your settings and files: check before removing anything.\n"
+            "• Nothing is checked in advance. The checked folders go to the trash after confirmation, so you can restore them. The space is freed when you empty the trash.\n"
+            "• If you may install an app again, keep its folder: it will find its settings there."
         ),
         "help_pins": (
             "• Shows which apps use each runtime.\n"
@@ -278,6 +303,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "tab_dashboard": "Tableau de bord",
         "tab_update": "Mise à jour",
         "tab_purge": "Purge",
+        "tab_data": "Données",
         "tab_pins": "Protection",
         "tab_history": "Historique",
         "tab_config": "Configuration",
@@ -363,6 +389,25 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "purge_removals_since": "L'historique disponible commence le {date}.",
         "purge_removals_unavailable": "L'historique de Flatpak n'est pas lisible sur ce système.",
         "purge_removals_date": "%d/%m/%Y %H:%M",
+        # Onglet Données
+        "data_title": "Données laissées par des applications désinstallées",
+        "data_explanation": "Désinstaller une application garde en général ses réglages et ses fichiers, dans ~/.var/app. Ces dossiers n'appartiennent à aucune application installée. Ils peuvent contenir des documents, des parties sauvegardées ou des comptes : ouvrez un dossier pour vérifier avant de le retirer. Une application que vous compilez ou lancez sans l'installer peut aussi apparaître ici.",
+        "data_searching": "Recherche en cours…",
+        "data_none": "Aucune donnée oubliée : chaque dossier appartient à une application installée.",
+        "data_error": "Les dossiers n'ont pas pu être vérifiés : {error}",
+        "data_modified": "dernière modification le {date}",
+        "data_removed": "désinstallée le {date}",
+        "data_date": "%d/%m/%Y",
+        "data_open": "Ouvrir le dossier",
+        "data_trash": "Mettre à la corbeille",
+        "data_cancel": "Annuler",
+        "data_selection": "Sélection : {count} dossier(s) sur {total} — {size} sur {total_size}",
+        "data_confirm_title": "Mettre {count} dossier(s) à la corbeille ? ({size})",
+        "data_confirm_more": "et {count} autre(s)",
+        "data_confirm_text": "Les réglages et les fichiers de ces applications quitteront leur place. Vous pourrez les restaurer tant que la corbeille n'est pas vidée.",
+        "data_trashed": "{count} dossier(s) mis à la corbeille. La place sera libérée quand vous la viderez.",
+        "data_skipped": "Gardé, l'application est de nouveau installée : {name}",
+        "data_trash_failed": "Gardé, impossible de le mettre à la corbeille : {name} ({error})",
         # Onglet Protection
         "pins_title": "Protection des runtimes",
         "pins_refresh": "⟳ Rafraîchir",
@@ -473,9 +518,9 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
             "• Épinglé : un runtime que Flatpak garde même si rien ne l'utilise. Flatpak épingle de lui-même les runtimes que vous installez explicitement."
         ),
         "help_search_title": "Retrouver une ligne",
-        "help_search": "Dans les onglets Tableau de bord, Mise à jour, Purge, Protection et Historique, tapez une partie d'un nom pour filtrer la liste (Ctrl+F va au champ, Échap l'efface). Dans Purge et Mise à jour, la sélection ne porte que sur les lignes affichées : une ligne masquée par le filtre n'est jamais supprimée par « Purger la sélection » ni mise à jour par « Mettre à jour la sélection ».",
+        "help_search": "Dans les onglets Tableau de bord, Mise à jour, Purge, Données, Protection et Historique, tapez une partie d'un nom pour filtrer la liste (Ctrl+F va au champ, Échap l'efface). Dans Purge, Données et Mise à jour, la sélection ne porte que sur les lignes affichées : une ligne masquée par le filtre n'est jamais supprimée, mise à la corbeille ni mise à jour.",
         "help_space_title": "Où trouver de la place à récupérer",
-        "help_space": "Les nettoyages automatiques ne suppriment que les orphelins. Un runtime épinglé n'en fait jamais partie, même si plus rien ne l'utilise : un ancien pilote graphique peut ainsi rester des mois. L'onglet Protection signale ces runtimes épinglés qui semblent inutilisés. Désépinglez-les si vous n'en avez plus besoin, puis supprimez-les dans l'onglet Purge.",
+        "help_space": "Les nettoyages automatiques ne suppriment que les orphelins. Un runtime épinglé n'en fait jamais partie, même si plus rien ne l'utilise : un ancien pilote graphique peut ainsi rester des mois. L'onglet Protection signale ces runtimes épinglés qui semblent inutilisés. Désépinglez-les si vous n'en avez plus besoin, puis supprimez-les dans l'onglet Purge. Les applications désinstallées laissent aussi leurs données : l'onglet Données les liste.",
         "help_dashboard": (
             "• Liste vos applications et vos runtimes, avec leur taille et leur version. Les orphelins sont en rouge.\n"
             "• « Utilisé par » indique les applications qui ont besoin de chaque runtime ou extension. Survolez une ligne pour les voir toutes.\n"
@@ -488,6 +533,11 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "help_purge": (
             "• Liste les orphelins. Seules les lignes cochées sont supprimées, après confirmation.\n"
             "• « Suppressions récentes » montre ce qui a été supprimé et quand, par n'importe quel outil."
+        ),
+        "help_data": (
+            "• Liste les dossiers laissés par des applications qui ne sont plus installées, avec la place qu'ils prennent. Ce ne sont pas les applications mais vos réglages et vos fichiers : vérifiez avant de retirer quoi que ce soit.\n"
+            "• Rien n'est coché d'avance. Les dossiers cochés vont à la corbeille après confirmation, vous pouvez donc les restaurer. La place est libérée quand vous videz la corbeille.\n"
+            "• Si vous comptez réinstaller une application, gardez son dossier : elle y retrouvera ses réglages."
         ),
         "help_pins": (
             "• Indique quelles applications utilisent chaque runtime.\n"
