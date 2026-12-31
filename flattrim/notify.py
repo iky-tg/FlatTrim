@@ -31,6 +31,7 @@ class Message:
     title: str
     body: str
     tab: str = ""  # onglet ouvert par un clic : "pins" | "update" | "history"
+    urgent: bool = False  # échec : reste affiché plus longtemps
 
 
 # ------------------------------------------------------------- déjà signalé
@@ -116,20 +117,17 @@ def check(cfg: config.Config, everything: bool = False
 
 def update_message(result: updater.Result) -> Message | None:
     """Résultat d'une mise à jour. None s'il n'y avait rien à faire."""
-    names = _names(result.updated)
+    lines = [tr(key, names=_names(names)) for key, names in (
+        ("notify_update_updated", result.updated),
+        ("notify_update_installed", result.installed)) if names]
     if not result.error:
-        if not result.updated:
-            return None
-        return Message(tr("notify_updated_title", count=len(result.updated)),
-                       names, "history")
+        return Message(tr("notify_update_done_title"), "\n".join(lines),
+                       "history") if lines else None
     error = result.error
     if len(error) > _MAX_ERROR:
         error = error[:_MAX_ERROR] + "…"
-    if result.updated:
-        return Message(tr("notify_update_partial_title"),
-                       tr("notify_update_partial_body", names=names, error=error),
-                       "update")
-    return Message(tr("notify_update_failed_title"), error, "update")
+    title = "notify_update_partial_title" if lines else "notify_update_failed_title"
+    return Message(tr(title), "\n".join([*lines, error]), "update", urgent=True)
 
 
 # ---------------------------------------------------------------- affichage
@@ -169,6 +167,10 @@ class Notifier:
             # "default" : clic sur la notification elle-même
             actions = ["default", tr("notify_open"), "open", tr("notify_open")]
         hints = {"desktop-entry": GLib.Variant("s", "flattrim")}
+        if message.urgent:
+            # La durée demandée est ignorée par Cinnamon ; une notification
+            # critique y reste 10 s, puis dans la liste jusqu'à être lue.
+            hints["urgency"] = GLib.Variant("y", 2)
         reply = self._bus.call_sync(
             _NAME, _PATH, _NAME, "Notify",
             GLib.Variant("(susssasa{sv}i)", (
@@ -225,7 +227,7 @@ def run_update() -> int:
             break
         print(f"flattrim --update: {result.error}", file=sys.stderr, flush=True)
     # Un essai raté a pu mettre à jour une partie
-    result.updated = updater.changes(before, updater.snapshot())
+    result.updated, result.installed = updater.changes(before, updater.snapshot())
     message = update_message(result)
     if message is not None:
         _show([message])

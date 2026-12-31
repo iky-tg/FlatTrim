@@ -20,20 +20,20 @@ class RunTests(unittest.TestCase):
 
     def test_success_lists_what_changed(self):
         result = self.run_script("echo Updating; echo; echo Done")
-        self.assertEqual(result, updater.Result(["One", "Two"], ""))
+        self.assertEqual(result, updater.Result(["One", "Two"], ["New"], ""))
         self.assertEqual(self.lines, ["Updating", "Done"])
 
     def test_failure_keeps_the_error_and_what_changed(self):
         result = self.run_script("echo 'Error: disk full' >&2; echo end; exit 1",
                                  {**BEFORE, ONE: ("c2", "One")})
-        self.assertEqual(result, updater.Result(["One"], "disk full"))
+        self.assertEqual(result, updater.Result(["One"], [], "disk full"))
         self.assertEqual(self.run_script("exit 3").error, "code 3")
 
     def test_unreachable_remote_is_an_error(self):
         # flatpak retourne 0 : seule la vérification révèle la panne
         script = f"echo '{WARNING}'; echo 'Nothing to do.'"
         self.assertEqual(self.run_script(script, BEFORE, "no network"),
-                         updater.Result([], "no network"))
+                         updater.Result(error="no network"))
         # Application retirée de son dépôt : pas une panne
         self.assertEqual(self.run_script(script, BEFORE), updater.Result())
 
@@ -51,14 +51,18 @@ class NotifyTests(unittest.TestCase):
     def test_message(self):
         message = notify.update_message
         self.assertIsNone(message(updater.Result()))
-        ok = message(updater.Result(["One", "Two"]))
-        self.assertEqual((ok.title, ok.body, ok.tab),
-                         ("Flatpaks updated: 2", "One, Two", "history"))
-        failed = message(updater.Result([], "x" * 500))
-        self.assertEqual((len(failed.body), failed.tab), (201, "update"))
-        partial = message(updater.Result(["One"], "disk full"))
-        self.assertIn("One", partial.body)
-        self.assertIn("disk full", partial.body)
+        ok = message(updater.Result(["One", "Two"], ["New"]))
+        self.assertEqual((ok.body, ok.tab, ok.urgent),
+                         ("Updated: One, Two\nAdded: New", "history", False))
+        failed = message(updater.Result(error="x" * 500))
+        self.assertEqual((len(failed.body), failed.tab, failed.urgent),
+                         (201, "update", True))
+        partial = message(updater.Result(["One"], error="disk full"))
+        self.assertEqual(partial.body, "Updated: One\ndisk full")
+        self.assertNotEqual(partial.title, failed.title)
+
+    def test_failed_snapshot_reports_nothing_as_added(self):
+        self.assertEqual(updater.changes({}, AFTER), ([], []))
 
     def run_update(self, *results, after=AFTER):
         with mock.patch.object(updater, "snapshot", side_effect=[BEFORE, after]), \
@@ -70,10 +74,10 @@ class NotifyTests(unittest.TestCase):
         return code, [m.title for call in show.call_args_list for m in call.args[0]]
 
     def test_automatic_update_retries_then_reports_once(self):
-        failed = updater.Result([], "no network")
+        failed = updater.Result(error="no network")
         # Le total compte aussi ce qu'un essai raté a mis à jour
         self.assertEqual(self.run_update(failed, updater.Result()),
-                         (0, ["Flatpaks updated: 2"]))
+                         (0, ["Flatpak update complete"]))
         self.assertEqual(self.run_update(*[failed] * 4, after=BEFORE),
                          (1, ["Flatpak update failed"]))
         self.assertEqual(self.runs, 4)

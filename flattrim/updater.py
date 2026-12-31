@@ -17,6 +17,7 @@ _FETCH_WARNING = "remote fetch error as non-fatal"
 @dataclass
 class Result:
     updated: list[str] = field(default_factory=list)  # noms, applications d'abord
+    installed: list[str] = field(default_factory=list)  # ajoutés au passage
     error: str = ""  # vide si tout a réussi
 
 
@@ -33,10 +34,15 @@ def snapshot() -> dict[tuple[str, str], tuple[str, str]]:
         return {}  # la mise à jour compte plus que la liste de ses résultats
 
 
-def changes(before: dict, after: dict) -> list[str]:
-    """Noms de ce qui a changé de version entre deux relevés."""
-    return [name for key, (commit, name) in after.items()
-            if key in before and before[key][0] != commit]
+def changes(before: dict, after: dict) -> tuple[list[str], list[str]]:
+    """Noms de ce qui a changé de version et de ce qui a été ajouté entre deux
+    relevés. Une mise à jour peut installer un runtime ou un pilote."""
+    if not before:  # relevé raté : tout semblerait ajouté
+        return [], []
+    updated = [name for key, (commit, name) in after.items()
+               if key in before and before[key][0] != commit]
+    return updated, [name for key, (_commit, name) in after.items()
+                     if key not in before]
 
 
 def _error_of(code: int, lines: list[str]) -> str:
@@ -70,4 +76,4 @@ def run(cmd: list[str], on_line: Callable[[str], None]) -> Result:
             error = flatpak.list_updates()[1].removeprefix("error: ")
     except Exception as e:  # noqa: BLE001
         error = str(e) or type(e).__name__
-    return Result(changes(before, snapshot()), error)
+    return Result(*changes(before, snapshot()), error)
