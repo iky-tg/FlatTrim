@@ -11,7 +11,7 @@
 
 ## État du projet
 
-**Publié et utilisable.** La version 1.0.0 couvre la spec initiale. Ajoutés depuis sur `main` : notifications, recherche par nom, historique, colonne « Utilisé par », données oubliées, notes et niveaux de protection, résultat et date des mises à jour automatiques. La CI GitHub Actions lance les tests et construit le `.deb` à chaque pull request.
+**Publié et utilisable.** La version 1.0.0 couvre la spec initiale. La version 1.1.0 ajoute : notifications, recherche par nom, historique, colonne « Utilisé par », données oubliées, notes et niveaux de protection, résultat et date des mises à jour automatiques. La CI GitHub Actions lance les tests et construit le `.deb` à chaque pull request.
 
 ## Stack technique
 
