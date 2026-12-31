@@ -55,7 +55,7 @@ Certains systèmes suppriment déjà les runtimes inutilisés : Linux Mint 22 le
 - **Recherche** : filtre par nom dans ces cinq onglets et dans l'historique (Ctrl+F). Les lignes masquées par le filtre ne font pas partie de la sélection.
 - **Historique** : un onglet garde les installations, mises à jour et suppressions, quel que soit l'outil, même quand le journal du système les a oubliées, avec la place libérée quand elle est connue. L'enregistrement peut aussi se faire une fois par jour, fenêtre fermée (dans Configuration).
 - **Automatisation** : génère un timer systemd user pour mettre à jour Flatpak à la fréquence de votre choix (quotidien, hebdomadaire, mensuel).
-- **Notifications** : une fois par jour, même fenêtre fermée, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. Un clic ouvre le bon onglet. À activer dans Configuration.
+- **Notifications** : une fois par jour, même fenêtre fermée, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. Peut aussi vous prévenir à la fin d'une mise à jour, automatique ou non, avec ce qui a changé ou l'erreur. Un clic ouvre le bon onglet. À activer dans Configuration.
 - **Intégration système** : installe/désinstalle les lanceurs (menu des applications et bureau). Sur Linux Mint, peut désactiver la gestion des MAJ Flatpak dans le Gestionnaire de mises à jour et le redémarrer.
 - **Configuration** : fichier YAML dans `~/.config/flattrim/flattrim.yaml`.
 - **Aide** : un onglet explique les mots utiles et le rôle de chaque onglet.
@@ -115,6 +115,7 @@ Pour installer le lanceur dans le menu : ouvrez l'onglet **Configuration** et co
     │   ├── distro.py        # Détection distribution, réglages Mint
     │   ├── mintupdate.py    # Redémarrage du gestionnaire de Mint
     │   ├── notify.py        # Vérification quotidienne et notifications
+    │   ├── updater.py       # Lance une mise à jour et donne son résultat
     │   ├── history.py       # Historique des opérations (SQLite)
     │   ├── leftovers.py     # Données d'applications désinstallées
     │   ├── notes.py         # Notes sur les runtimes épinglés

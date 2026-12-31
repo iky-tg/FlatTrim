@@ -475,6 +475,20 @@ def list_updates() -> tuple[list[tuple[str, str, str]], str]:
     return updates, error
 
 
+def list_commits() -> dict[tuple[str, str], tuple[str, str]]:
+    """Commit et nom de chaque ref installée, applications d'abord :
+    {(ref, installation): (commit, nom)}."""
+    commits = {}
+    for kind in ("--app", "--runtime"):
+        out = _run("list", kind, "--columns=ref,installation,active,name")
+        for line in out.splitlines():
+            cells = [c.strip() for c in line.split("\t")]
+            if len(cells) >= 3 and "/" in cells[0]:
+                name = (cells[3] if len(cells) > 3 else "") or _split_ref(cells[0])[0]
+                commits[(cells[0], cells[1])] = (cells[2], name)
+    return commits
+
+
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 

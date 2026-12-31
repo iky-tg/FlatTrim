@@ -24,6 +24,7 @@ class Purge:
 class Notifications:
     unused_pins: bool = False
     updates: bool = False
+    update_result: bool = False  # à la fin d'une mise à jour
 
 
 @dataclass
@@ -85,6 +86,8 @@ def _from_dict(d: dict) -> Config:
                                 ref.notifications.unused_pins),
             updates=_choice(nt.get("updates"), booleans,
                             ref.notifications.updates),
+            update_result=_choice(nt.get("update_result"), booleans,
+                                  ref.notifications.update_result),
         ),
         history=History(daily=_choice(
             hs.get("daily"), booleans, ref.history.daily)),

@@ -1,7 +1,9 @@
-"""Notifications : runtimes épinglés inutilisés et mises à jour disponibles.
+"""Notifications : runtimes épinglés inutilisés, mises à jour disponibles, et
+résultat d'une mise à jour.
 
 `run.py --check`, lancé chaque jour par un timer systemd user, ne signale que
-ce qui est nouveau depuis la dernière notification."""
+ce qui est nouveau depuis la dernière notification. `run.py --update` fait la
+mise à jour automatique et signale son résultat."""
 from __future__ import annotations
 
 import json
@@ -14,11 +16,13 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from flattrim import config, flatpak, history, launcher
+from flattrim import config, flatpak, history, launcher, updater
 from flattrim.i18n import tr
 
 _MAX_NAMES = 4
 _RETRIES, _RETRY_DELAY = 3, 600  # réseau absent, par exemple au démarrage
+_SERVER_TIMEOUT = 120  # bureau pas encore prêt, à l'ouverture de session
+_MAX_ERROR = 200  # caractères
 _CLICK_TIMEOUT = 6 * 3600  # au-delà, le clic n'est plus attendu
 
 
@@ -26,7 +30,7 @@ _CLICK_TIMEOUT = 6 * 3600  # au-delà, le clic n'est plus attendu
 class Message:
     title: str
     body: str
-    tab: str = ""  # onglet ouvert par un clic : "pins" | "update"
+    tab: str = ""  # onglet ouvert par un clic : "pins" | "update" | "history"
 
 
 # ------------------------------------------------------------- déjà signalé
@@ -110,6 +114,24 @@ def check(cfg: config.Config, everything: bool = False
     return messages, state, errors
 
 
+def update_message(result: updater.Result) -> Message | None:
+    """Résultat d'une mise à jour. None s'il n'y avait rien à faire."""
+    names = _names(result.updated)
+    if not result.error:
+        if not result.updated:
+            return None
+        return Message(tr("notify_updated_title", count=len(result.updated)),
+                       names, "history")
+    error = result.error
+    if len(error) > _MAX_ERROR:
+        error = error[:_MAX_ERROR] + "…"
+    if result.updated:
+        return Message(tr("notify_update_partial_title"),
+                       tr("notify_update_partial_body", names=names, error=error),
+                       "update")
+    return Message(tr("notify_update_failed_title"), error, "update")
+
+
 # ---------------------------------------------------------------- affichage
 
 _NAME = "org.freedesktop.Notifications"
@@ -128,6 +150,18 @@ class Notifier:
         self._bus.signal_subscribe(
             _NAME, _NAME, None, _PATH, None, Gio.DBusSignalFlags.NONE,
             self._on_signal)
+
+    def wait_for_server(self) -> None:
+        """Attend que le bureau sache afficher des notifications."""
+        deadline = time.monotonic() + _SERVER_TIMEOUT
+        while time.monotonic() < deadline:
+            reply = self._bus.call_sync(
+                "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                "org.freedesktop.DBus", "NameHasOwner", GLib.Variant("(s)", (_NAME,)),
+                GLib.VariantType("(b)"), Gio.DBusCallFlags.NONE, 10000, None)
+            if reply.unpack()[0]:
+                return
+            time.sleep(2)
 
     def send(self, message: Message) -> None:
         actions = []
@@ -167,6 +201,37 @@ def open_tab(tab: str) -> None:
     subprocess.Popen([*launcher.command(), "--tab", tab], start_new_session=True)
 
 
+def _show(messages: list[Message], on_shown=lambda: None) -> None:
+    """Affiche les messages et reste en vie tant qu'on peut cliquer."""
+    loop = GLib.MainLoop()
+    notifier = Notifier(on_empty=loop.quit)
+    notifier.wait_for_server()
+    for message in messages:
+        notifier.send(message)
+    on_shown()
+    GLib.timeout_add_seconds(_CLICK_TIMEOUT, loop.quit)
+    loop.run()
+
+
+def run_update() -> int:
+    """Mise à jour automatique : tout mettre à jour, puis signaler le résultat."""
+    before = updater.snapshot()
+    for attempt in range(_RETRIES + 1):
+        if attempt:
+            time.sleep(_RETRY_DELAY)
+        # La sortie va dans le journal systemd
+        result = updater.run(updater.command(), lambda line: print(line, flush=True))
+        if not result.error:
+            break
+        print(f"flattrim --update: {result.error}", file=sys.stderr, flush=True)
+    # Un essai raté a pu mettre à jour une partie
+    result.updated = updater.changes(before, updater.snapshot())
+    message = update_message(result)
+    if message is not None:
+        _show([message])
+    return 1 if result.error else 0
+
+
 def run_check() -> int:
     """Vérification en arrière-plan. Reste en vie tant qu'on peut cliquer."""
     cfg = config.load()
@@ -181,13 +246,7 @@ def run_check() -> int:
     for error in errors:
         print(f"flattrim --check: {error}", file=sys.stderr)
     if messages:
-        loop = GLib.MainLoop()
-        notifier = Notifier(on_empty=loop.quit)
-        for message in messages:
-            notifier.send(message)
-        save_state(state)
-        GLib.timeout_add_seconds(_CLICK_TIMEOUT, loop.quit)
-        loop.run()
+        _show(messages, on_shown=lambda: save_state(state))
     else:
         save_state(state)
     return 1 if errors else 0

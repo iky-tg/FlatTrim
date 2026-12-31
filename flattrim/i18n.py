@@ -91,7 +91,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "upd_log_update_cmd": "→ flatpak update -y {refs}",
         "upd_log_update_all_cmd": "→ flatpak update -y --noninteractive",
         "upd_log_done": "✓ Update complete.",
-        "upd_log_failed": "✗ Failed (code {code})",
+        "upd_log_failed": "✗ Failed: {error}",
         # Onglet Purge
         "purge_title": "Purge orphan runtimes",
         "purge_explanation": "Orphan runtimes are not referenced by any installed application. You can select them to remove them. To protect a specific runtime, use the 'Protection' tab.",
@@ -196,6 +196,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_notify_title": "Notifications",
         "cfg_check_notify_pins": "Tell me when a pinned runtime seems unused",
         "cfg_check_notify_updates": "Tell me when updates are available",
+        "cfg_check_notify_result": "Tell me when an update ends, with its result",
+        "cfg_check_notify_result_tooltip": "After every automatic update that changed something or failed, and after an update started here if you moved to another window",
         "cfg_notify_hint": "Checked once a day, even when FlatTrim is closed. The same thing is only reported once.",
         "cfg_notify_now": "Check now",
         "cfg_notify_now_tooltip": "Shows everything there is to report, even if already reported",
@@ -284,7 +286,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help_config": (
             "• Automatic update: updates your Flatpaks every day, week or month, at the chosen hour.\n"
-            "• Notifications: once a day, tells you when a pinned runtime seems unused or when updates are available. Click the notification to open the right tab.\n"
+            "• Notifications: once a day, tells you when a pinned runtime seems unused or when updates are available. FlatTrim can also tell you when an update ends, with its result. Click the notification to open the right tab.\n"
             "• SDKs: these development tools are not offered for purge, unless you uncheck the option.\n"
             "• Update Manager: on Linux Mint, chooses whether it also handles Flatpak updates. Restart it to apply the change now.\n"
             "• Launchers and language: adds FlatTrim to the menu or the desktop, and changes the interface language after a restart."
@@ -294,6 +296,10 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "notify_pins_title": "Pinned runtimes that seem unused: {count}",
         "notify_pins_body": "{names} ({size}). If you no longer need them, unpin them in FlatTrim.",
         "notify_updates_title": "Flatpak updates available: {count}",
+        "notify_updated_title": "Flatpaks updated: {count}",
+        "notify_update_failed_title": "Flatpak update failed",
+        "notify_update_partial_title": "Flatpak update incomplete",
+        "notify_update_partial_body": "Updated: {names}.\nError: {error}",
         "notify_open": "Open FlatTrim",
         "notify_nothing_title": "Nothing to report",
         "notify_nothing_body": "Notifications work. A notification will appear when there is something new.",
@@ -370,7 +376,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "upd_log_update_cmd": "→ flatpak update -y {refs}",
         "upd_log_update_all_cmd": "→ flatpak update -y --noninteractive",
         "upd_log_done": "✓ Mise à jour terminée.",
-        "upd_log_failed": "✗ Échec (code {code})",
+        "upd_log_failed": "✗ Échec : {error}",
         # Onglet Purge
         "purge_title": "Purge des runtimes orphelins",
         "purge_explanation": "Les runtimes orphelins ne sont référencés par aucune application installée. Vous pouvez les sélectionner pour les supprimer. Pour protéger un runtime spécifique, utilisez l'onglet « Protection ».",
@@ -475,6 +481,8 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "cfg_notify_title": "Notifications",
         "cfg_check_notify_pins": "Me prévenir quand un runtime épinglé semble inutilisé",
         "cfg_check_notify_updates": "Me prévenir quand des mises à jour sont disponibles",
+        "cfg_check_notify_result": "Me prévenir à la fin d'une mise à jour, avec son résultat",
+        "cfg_check_notify_result_tooltip": "Après chaque mise à jour automatique qui a changé quelque chose ou échoué, et après une mise à jour lancée ici si vous êtes passé à une autre fenêtre",
         "cfg_notify_hint": "Vérification une fois par jour, même quand FlatTrim est fermé. Une même chose n'est signalée qu'une fois.",
         "cfg_notify_now": "Vérifier maintenant",
         "cfg_notify_now_tooltip": "Affiche tout ce qu'il y a à signaler, même ce qui l'a déjà été",
@@ -563,7 +571,7 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "help_config": (
             "• Mise à jour automatique : met à jour vos Flatpak chaque jour, semaine ou mois, à l'heure choisie.\n"
-            "• Notifications : une fois par jour, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. Cliquez sur la notification pour ouvrir le bon onglet.\n"
+            "• Notifications : une fois par jour, vous prévient quand un runtime épinglé semble inutilisé ou quand des mises à jour sont disponibles. FlatTrim peut aussi vous prévenir à la fin d'une mise à jour, avec son résultat. Cliquez sur la notification pour ouvrir le bon onglet.\n"
             "• SDK : ces outils de développement ne sont pas proposés à la purge, sauf si vous décochez l'option.\n"
             "• Gestionnaire de mises à jour : sur Linux Mint, choisit s'il s'occupe aussi des mises à jour Flatpak. Redémarrez-le pour appliquer le changement tout de suite.\n"
             "• Lanceurs et langue : ajoute FlatTrim au menu ou au bureau, et change la langue de l'interface après un redémarrage."
@@ -573,6 +581,10 @@ _TRANSLATIONS: dict[str, dict[str, str]] = {
         "notify_pins_title": "Runtimes épinglés qui semblent inutilisés : {count}",
         "notify_pins_body": "{names} ({size}). Si vous n'en avez plus besoin, désépinglez-les dans FlatTrim.",
         "notify_updates_title": "Mises à jour Flatpak disponibles : {count}",
+        "notify_updated_title": "Flatpak mis à jour : {count}",
+        "notify_update_failed_title": "Échec de la mise à jour des Flatpak",
+        "notify_update_partial_title": "Mise à jour des Flatpak incomplète",
+        "notify_update_partial_body": "Mis à jour : {names}.\nErreur : {error}",
         "notify_open": "Ouvrir FlatTrim",
         "notify_nothing_title": "Rien à signaler",
         "notify_nothing_body": "Les notifications fonctionnent. Une notification apparaîtra quand il y aura du nouveau.",

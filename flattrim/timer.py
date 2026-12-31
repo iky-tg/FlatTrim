@@ -27,16 +27,24 @@ def _schedule_to_oncalendar(schedule: str, hour: int) -> str:
     return f"Mon *-*-* {hour:02d}:00:00"
 
 
-def _service_content() -> str:
-    return """[Unit]
+def _service_content(cfg: config.Config) -> str:
+    """Appelle flatpak directement, ou par FlatTrim si le résultat est à notifier."""
+    condition, command, extra = "", "/usr/bin/flatpak update -y --noninteractive", ""
+    if cfg.notifications.update_result:
+        argv = launcher.command()
+        condition = f"ConditionPathExists={argv[-1].replace('%', '%%')}\n"
+        command = " ".join(_quote(a) for a in [*argv, "--update"])
+        # La fenêtre ouverte par un clic doit survivre au service
+        extra = "KillMode=process\n"
+    return f"""[Unit]
 Description=FlatTrim flatpak auto-update
 After=network-online.target
 Wants=network-online.target
-
+{condition}
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/flatpak update -y --noninteractive
-"""
+ExecStart={command}
+{extra}"""
 
 
 def _timer_content(cfg: config.Config) -> str:
@@ -114,7 +122,7 @@ def _remove(service: str, timer: str) -> None:
 
 def install(cfg: config.Config) -> None:
     """Écrit les fichiers de la mise à jour automatique et active son timer."""
-    _install(SERVICE_NAME, _service_content(), TIMER_NAME, _timer_content(cfg))
+    _install(SERVICE_NAME, _service_content(cfg), TIMER_NAME, _timer_content(cfg))
 
 
 def remove() -> None:

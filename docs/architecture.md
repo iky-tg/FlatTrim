@@ -55,13 +55,19 @@ Generates `.desktop` files in `~/.local/share/applications/` (menu) and `~/Burea
 
 ### `timer.py`
 
-Generates `flattrim-update.service` and `flattrim-update.timer` in `~/.config/systemd/user/`. Activates via `systemctl --user enable --now`.
+Generates `flattrim-update.service` and `flattrim-update.timer` in `~/.config/systemd/user/`. Activates via `systemctl --user enable --now`. The service calls `flatpak update` directly, or `run.py --update` if `notifications.update_result` is enabled.
 
 `flattrim-notify.service` and `flattrim-notify.timer` run `run.py --check` once a day. `KillMode=process` lets the window opened by a click outlive the service.
 
 ### `notify.py`
 
 `check()` looks for unused pinned runtimes and available updates, and only returns what was not reported yet (state in `~/.local/state/flattrim/notified.json`). `Notifier` talks to `org.freedesktop.Notifications` through Gio, without GTK or libnotify. A click only reaches a living process, so `run_check()` waits up to 6 hours, then starts `run.py --tab <tab>`. If FlatTrim is already open, that second launch asks it, with the `show-tab` action, to come to the front.
+
+`run_update()` is the automatic update: it retries up to 3 times, 10 minutes apart, then reports what changed or the error. It says nothing if there was nothing to update.
+
+### `updater.py`
+
+`run()` runs an update for the Update tab and `run.py --update`. What changed is found by comparing the installed commits before and after, not by reading flatpak's output. When a remote cannot be reached, `flatpak update` only prints a warning and returns 0: in that case `flatpak.list_updates()` tells whether it is a real failure.
 
 ### `history.py`
 
@@ -144,7 +150,7 @@ The current CI (`ci.yaml`) does a **smoke test**: it verifies that each Python m
 
 It also runs `python3 -m flattrim.i18n` to verify that the EN and FR translation dictionaries have the same set of keys.
 
-Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when), `test_history.py` (what is kept), `test_leftovers.py` (forgotten data, in a temporary home), `test_notes.py` (notes file) and `test_ui.py` (panels, needs a display):
+Unit tests are in `tests/`: `test_flatpak.py` (business layer, with recorded flatpak output), `test_config.py` (settings file), `test_notify.py` (what is reported and when), `test_updater.py` (result of an update), `test_history.py` (what is kept), `test_leftovers.py` (forgotten data, in a temporary home), `test_notes.py` (notes file) and `test_ui.py` (panels, needs a display):
 
     xvfb-run -a python3 -m unittest discover -s tests -t .
 

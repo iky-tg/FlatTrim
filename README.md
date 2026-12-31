@@ -53,7 +53,7 @@ Some systems already remove unused runtimes: Linux Mint 22 does it each time you
 - **Search**: filter by name in these five tabs and in the history (Ctrl+F). Rows hidden by the filter are not part of the selection.
 - **History**: a tab keeps installs, updates and removals made by any tool, even after the system log has forgotten them, with the space freed when it is known. It can also be recorded once a day when the window is closed (in Configuration).
 - **Automation**: generates a systemd user timer to update Flatpak at your chosen frequency (daily, weekly, monthly).
-- **Notifications**: once a day, even when the window is closed, tells you when a pinned runtime seems unused or when updates are available. A click opens the right tab. Enable them in Configuration.
+- **Notifications**: once a day, even when the window is closed, tells you when a pinned runtime seems unused or when updates are available. It can also tell you when an update ends, automatic or not, with what changed or the error. A click opens the right tab. Enable them in Configuration.
 - **System integration**: install/uninstall launchers (application menu and desktop). On Linux Mint, can disable Flatpak update handling in the Update Manager and restart it.
 - **Configuration**: YAML file in `~/.config/flattrim/flattrim.yaml`.
 - **Help**: a tab explains the useful words and what each tab does.
@@ -113,6 +113,7 @@ To install the launcher in the menu: open the **Configuration** tab and check **
     │   ├── distro.py        # distribution detection, Mint integration
     │   ├── mintupdate.py    # Mint Update Manager restart
     │   ├── notify.py        # Daily check and notifications
+    │   ├── updater.py       # Runs an update and returns its result
     │   ├── history.py       # Operation history (SQLite)
     │   ├── leftovers.py     # Data left by uninstalled apps
     │   ├── notes.py         # Notes on pinned runtimes

@@ -9,7 +9,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import flatpak  # noqa: E402
+from flattrim import config, flatpak, notify, updater  # noqa: E402
 from flattrim.ui.widgets import SearchEntry, filter_listbox, make_log_view  # noqa: E402
 from flattrim.i18n import tr  # noqa: E402
 
@@ -27,6 +27,7 @@ class UpdatePanel(Gtk.Box):
 
         self._updates: list[tuple[str, str, str]] = []
         self._checks: list[Gtk.CheckButton] = []
+        self._notifier: notify.Notifier | None = None
         self._busy = False  # vérification ou mise à jour en cours
 
         # En-tête
@@ -255,12 +256,12 @@ class UpdatePanel(Gtk.Box):
             return
         self._log("")
         self._log(tr("upd_log_update_cmd", refs=" ".join(refs)))
-        self._run_update(["flatpak", "update", "-y", "--noninteractive", *refs])
+        self._run_update(updater.command(refs))
 
     def _on_update_all_clicked(self, _btn: Gtk.Button) -> None:
         self._log("")
         self._log(tr("upd_log_update_all_cmd"))
-        self._run_update(["flatpak", "update", "-y", "--noninteractive"])
+        self._run_update(updater.command())
 
     def _run_update(self, cmd: list[str]) -> None:
         self._set_busy(True)
@@ -268,25 +269,29 @@ class UpdatePanel(Gtk.Box):
         threading.Thread(target=self._worker_run_update, args=(cmd,), daemon=True).start()
 
     def _worker_run_update(self, cmd: list[str]) -> None:
+        result = updater.run(cmd, lambda line: GLib.idle_add(self._log, line))
+        GLib.idle_add(self._update_finished, result)
+
+    def _update_finished(self, result: updater.Result) -> bool:
+        self._log(tr("upd_log_failed", error=result.error) if result.error
+                  else tr("upd_log_done"))
         try:
-            proc = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                env=flatpak.ENV,
-            )
-            assert proc.stdout is not None
-            for line in proc.stdout:
-                line = line.rstrip("\n")
-                if line:
-                    GLib.idle_add(self._log, line)
-            rc = proc.wait()
-            GLib.idle_add(self._log, tr("upd_log_done") if rc == 0
-                          else tr("upd_log_failed", code=rc))
+            self._notify_result(result)
         except Exception as e:  # noqa: BLE001
-            GLib.idle_add(self._log, tr("cfg_flash_error", error=str(e)))
-        GLib.idle_add(self._operation_finished)
+            self._log(tr("cfg_flash_error", error=str(e)))
+        return self._operation_finished()
+
+    def _notify_result(self, result: updater.Result) -> None:
+        """Prévient seulement si l'utilisateur est passé à une autre fenêtre."""
+        window = self.get_toplevel()
+        if isinstance(window, Gtk.Window) and window.is_active():
+            return
+        message = notify.update_message(result)
+        if message is None or not config.load().notifications.update_result:
+            return
+        if self._notifier is None:  # gardé : il reçoit le clic
+            self._notifier = notify.Notifier()
+        self._notifier.send(message)
 
     def _log(self, msg: str) -> None:
         end = self.log_buf.get_end_iter()

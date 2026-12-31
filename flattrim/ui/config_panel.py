@@ -98,6 +98,11 @@ class ConfigPanel(Gtk.Box):
         self.btn_notify_now.connect("clicked", self._on_notify_now_clicked)
         row_notify.pack_end(self.btn_notify_now, False, False, 0)
         box_notify.pack_start(row_notify, False, False, 0)
+
+        self.check_notify_result = Gtk.CheckButton(label=tr("cfg_check_notify_result"))
+        self.check_notify_result.set_active(self.cfg.notifications.update_result)
+        self.check_notify_result.set_tooltip_text(tr("cfg_check_notify_result_tooltip"))
+        self.check_notify_result.connect("toggled", self._on_notify_result_toggled)
         self._notifier: notify.Notifier | None = None
         self._update_notify_button()
 
@@ -107,6 +112,7 @@ class ConfigPanel(Gtk.Box):
         hint_notify.set_xalign(0)
         hint_notify.set_line_wrap(True)
         box_notify.pack_start(hint_notify, False, False, 0)
+        box_notify.pack_start(self.check_notify_result, False, False, 0)
 
         frame_notify.add(box_notify)
         content.pack_start(frame_notify, False, False, 0)
@@ -435,6 +441,22 @@ class ConfigPanel(Gtk.Box):
             self._save()
             self._flash(tr("cfg_flash_pref_saved"))
         self._update_notify_button()
+
+    def _on_notify_result_toggled(self, btn: Gtk.CheckButton) -> None:
+        if self._building:
+            return
+        self.cfg.notifications.update_result = btn.get_active()
+        try:
+            if self.cfg.auto_update.enabled:  # la commande du service change
+                timer.install(self.cfg)
+        except Exception as e:  # noqa: BLE001
+            self.cfg.notifications.update_result = not btn.get_active()
+            self._set_active_silently(btn, not btn.get_active())
+            error = getattr(e, "stderr", None) or e
+            self._flash(tr("cfg_flash_timer_error", error=str(error)), is_error=True)
+        else:
+            self._save()
+            self._flash(tr("cfg_flash_pref_saved"))
 
     def _on_notify_now_clicked(self, _btn: Gtk.Button) -> None:
         self.btn_notify_now.set_sensitive(False)

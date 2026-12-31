@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-from flattrim import config, flatpak, history, i18n, leftovers  # noqa: E402
+from flattrim import config, flatpak, history, i18n, leftovers, updater  # noqa: E402
 from flattrim.ui import config_panel, dashboard, help, pins, purge, update  # noqa: E402
 from flattrim.ui import history as history_ui  # noqa: E402
 from flattrim.ui import leftovers as leftovers_ui  # noqa: E402
@@ -237,6 +237,40 @@ class PanelTests(unittest.TestCase):
             panel._worker_run_update(["flatpak"])
             run_pending()
         self.assertTrue(panel.update_all_btn.get_sensitive())
+
+    def test_update_result_is_notified_only_when_wanted(self):
+        panel = update.UpdatePanel()
+        done, nothing = updater.Result(["One"]), updater.Result()
+        with mock.patch.object(update.notify, "Notifier") as notifier, \
+                mock.patch.object(panel, "_on_check_clicked"):
+            panel._update_finished(done)
+            notifier.assert_not_called()  # réglage désactivé
+            cfg = config.load()
+            cfg.notifications.update_result = True
+            config.save(cfg)
+            panel._update_finished(nothing)
+            notifier.assert_not_called()
+            panel._update_finished(done)
+            notifier.return_value.send.assert_called_once()
+            window = mock.Mock(spec=Gtk.Window, is_active=lambda: True)
+            with mock.patch.object(panel, "get_toplevel", return_value=window):
+                panel._update_finished(done)  # l'utilisateur regarde FlatTrim
+            notifier.return_value.send.assert_called_once()
+
+    def test_result_setting_rewrites_the_active_timer(self):
+        panel = config_panel.ConfigPanel()
+        with mock.patch.multiple(config_panel.timer, install=mock.DEFAULT,
+                                 is_active=lambda: True) as calls:
+            panel.check_notify_result.set_active(True)
+            calls["install"].assert_not_called()
+            self.assertTrue(config.load().notifications.update_result)
+            panel.cfg.auto_update.enabled = True
+            panel.check_notify_result.set_active(False)
+            calls["install"].assert_called_once_with(panel.cfg)
+            calls["install"].side_effect = RuntimeError("no systemd")
+            panel.check_notify_result.set_active(True)
+        self.assertFalse(panel.check_notify_result.get_active())
+        self.assertFalse(config.load().notifications.update_result)
 
     def test_unchecked_orphans_stay_unchecked(self):
         refs = [flatpak.Ref(f"{n}/x86_64/1", n, "x86_64", "1", 1, "runtime")
